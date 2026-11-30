@@ -1,0 +1,134 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { game, type View } from './game.svelte';
+  import { SkyScene } from './scene';
+  import type { Input } from './sim';
+
+  let { view }: { view: View } = $props();
+  let host: HTMLElement;
+  let canvas: HTMLCanvasElement;
+  let webglError = $state(false);
+
+  onMount(() => {
+    let scene: SkyScene | null = null;
+    try {
+      scene = new SkyScene(canvas, host);
+      game.attachScene(scene);
+    } catch {
+      webglError = true;
+    }
+    return () => { game.attachScene(null); scene?.dispose(); };
+  });
+
+  const hasConningPeer = $derived(game.peers.some(p => p.view === 'conning' || p.view === 'combined'));
+
+  function fullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+  function openConning() {
+    window.open(location.href.split('#')[0] + '#conning', 'santas-conning-conning', 'popup=yes,width=1280,height=800');
+  }
+  const pad: { k: keyof Input; cls: string; icon: string; label: string }[] = [
+    { k: 'thrUp', cls: 'u', icon: 'up', label: 'Mer pådrag' },
+    { k: 'left', cls: 'l', icon: 'left', label: 'Styr babord' },
+    { k: 'thrDown', cls: 'd', icon: 'down', label: 'Mindre pådrag' },
+    { k: 'right', cls: 'r', icon: 'right', label: 'Styr styrbord' }
+  ];
+</script>
+
+<section class="sky" bind:this={host} aria-label="Utsikt bak sleden">
+  <canvas bind:this={canvas} tabindex="0"></canvas>
+
+  {#if webglError}
+    <p class="nogl">Nettleseren din kunne ikke starte WebGL, så 3D-utsikten vises ikke. Conningen virker fortsatt.</p>
+  {/if}
+
+  <div class="toast ov" class:on={game.toastOn} role="status" aria-live="polite">{game.toastText}</div>
+
+  <div class="tools ov">
+    {#if view === 'combined'}
+      <obc-button variant="normal" onclick={() => game.openSplit('conning')}>Del på to vinduer</obc-button>
+    {:else if !hasConningPeer}
+      <obc-button variant="normal" onclick={openConning}>Åpne conning</obc-button>
+    {/if}
+    <obc-button variant="normal" onclick={fullscreen}>Fullskjerm</obc-button>
+  </div>
+
+  <div class="keyhint ov">
+    <kbd>←</kbd><kbd>→</kbd> retning &nbsp;<kbd>↑</kbd><kbd>↓</kbd> pådrag &nbsp;<kbd>W</kbd><kbd>S</kbd> høyde
+    &nbsp;<kbd>Mellomrom</kbd> slipp gave &nbsp;<kbd>A</kbd> autopilot &nbsp;<kbd>T</kbd> neste mål
+  </div>
+
+  <div class="pad ov">
+    {#each pad as b}
+      <obc-icon-button
+        class={b.cls}
+        aria-label={b.label}
+        onpointerdown={(e: PointerEvent) => { e.preventDefault(); game.press(b.k, true); }}
+        onpointerup={() => game.press(b.k, false)}
+        onpointerleave={() => game.press(b.k, false)}
+        onpointercancel={() => game.press(b.k, false)}
+      >
+        {#if b.icon === 'up'}<obi-arrow-up-google></obi-arrow-up-google>
+        {:else if b.icon === 'down'}<obi-arrow-down-google></obi-arrow-down-google>
+        {:else if b.icon === 'left'}<obi-arrow-left-google></obi-arrow-left-google>
+        {:else}<obi-arrow-right-google></obi-arrow-right-google>{/if}
+      </obc-icon-button>
+    {/each}
+  </div>
+
+  {#if !game.ui.started}
+    <div class="start ov">
+      <div class="box">
+        <h1>Klar for avgang fra Nordpolen</h1>
+        <p>Fly sleden ut til byene, kom innenfor den gylne ringen og slipp en gave. Når sekken er tom, flyr du hjem til Nordpolen for påfyll.</p>
+        <div class="keys">
+          <span><kbd>←</kbd> <kbd>→</kbd></span><span>Retning på reinsdyra (babord / styrbord)</span>
+          <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>Pådrag fra reinsdyra</span>
+          <span><kbd>W</kbd> <kbd>S</kbd></span><span>Stig og senk</span>
+          <span><kbd>Mellomrom</kbd></span><span>Slipp gave</span>
+          <span><kbd>A</kbd> / <kbd>T</kbd></span><span>Rudolf-autopilot / bytt mål</span>
+        </div>
+        <p class="split">Har du to skjermer? Velg <b>Del på to vinduer</b>, så får conningen sitt eget vindu som du kan dra over på den andre skjermen. Du kan styre fra begge.</p>
+        <obc-button variant="raised" onclick={() => { game.action('start'); canvas.focus(); }}>Start ferden</obc-button>
+      </div>
+    </div>
+  {/if}
+</section>
+
+<style>
+  .sky { position: relative; overflow: hidden; background: #02050d; min-height: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  .ov { position: absolute; z-index: 2; }
+  .nogl { position: absolute; inset: auto 16px 50% 16px; text-align: center; color: #c9d3e6; }
+  .toast {
+    left: 50%; top: 14px; transform: translateX(-50%);
+    background: var(--container-global-color); color: var(--element-active-color);
+    border: 1px solid var(--border-outline-color); border-radius: 8px; padding: 8px 16px;
+    font-size: 16px; font-weight: 570; opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis;
+  }
+  .toast.on { opacity: 1; }
+  .tools { right: 10px; top: 10px; display: flex; gap: 8px; }
+  .keyhint { left: 12px; bottom: 10px; font-size: 12px; color: #c9d3e6; opacity: 0.85; line-height: 22px; text-shadow: 0 1px 2px #000; }
+  .keyhint kbd { background: rgba(0, 0, 0, 0.35); border-color: rgba(255, 255, 255, 0.25); color: #fff; font-size: 11px; min-width: 22px; line-height: 16px; }
+  .pad { right: 10px; bottom: 10px; display: none; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); gap: 4px; }
+  .pad obc-icon-button { width: 48px; height: 48px; }
+  .pad :global(.u) { grid-column: 2; }
+  .pad :global(.l) { grid-column: 1; grid-row: 2; }
+  .pad :global(.d) { grid-column: 2; grid-row: 2; }
+  .pad :global(.r) { grid-column: 3; grid-row: 2; }
+  @media (pointer: coarse) { .pad { display: grid; } .keyhint { display: none; } }
+  @media (max-width: 600px) { .keyhint { display: none; } }
+  .start { inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--container-backdrop-color) 70%, transparent); }
+  .box {
+    background: var(--container-global-color); border-radius: 12px; border: 1px solid var(--border-outline-color);
+    padding: 20px 24px; width: min(480px, 92%); display: grid; gap: 12px; max-height: 96%; overflow: auto;
+  }
+  h1 { margin: 0; font-size: 24px; font-weight: 570; line-height: 1.2; }
+  p { margin: 0; color: var(--element-neutral-color); font-size: 15px; line-height: 1.45; }
+  p b { color: var(--element-active-color); font-weight: 570; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; align-items: center; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>

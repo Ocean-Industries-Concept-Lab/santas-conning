@@ -1,0 +1,16 @@
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--container-background-color);
+  color: var(--element-active-color);
+  font-family: 'Noto Sans', var(--global-typography-font-family), sans-serif;
+  font-feature-settings: 'liga' off, 'clig' off, 'ss04' on;
+  font-size: 16px;
+  overflow: hidden;
+}
+#app { height: 100%; }
+kbd {
+  display: inline-block; min-width: 26px; padding: 1px 6px; border-radius: 4px;
+  border: 1px solid var(--border-outline-color); background: var(--container-section-color);
+  color: var(--element-active-color); font: inherit; font-size: 13px; text-align: center; line-height: 20px;
+}

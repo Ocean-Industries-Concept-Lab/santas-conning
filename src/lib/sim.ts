@@ -1,0 +1,201 @@
+import { Vector3 } from 'three';
+import { CITIES, NORTH, type Place } from './cities';
+import { bearing, clamp, D2R, gcDist, headingOf, latlon, RKM, vec, wrap180 } from './geo';
+
+export const MAXV = 200;     // km/s at full thrust
+export const HIT_KM = 120;   // drop-zone radius
+export const SACK = 24;      // gifts per load
+export const MIN_ALT = 8, MAX_ALT = 250;
+
+/** Held controls. Arrow keys steer the reindeer (left/right) and set thrust (up/down); W/S climb and sink. */
+export interface Input {
+  left: boolean;
+  right: boolean;
+  thrUp: boolean;
+  thrDown: boolean;
+  climb: boolean;
+  sink: boolean;
+}
+export const noInput = (): Input => ({ left: false, right: false, thrUp: false, thrDown: false, climb: false, sink: false });
+export function mergeInputs(list: Iterable<Input>): Input {
+  const out = noInput();
+  for (const i of list) for (const k of Object.keys(out) as (keyof Input)[]) out[k] ||= i[k];
+  return out;
+}
+
+export type Action = 'start' | 'drop' | 'auto' | 'next';
+
+export type SimEvent =
+  | { type: 'toast'; text: string }
+  | { type: 'gift'; p: number[]; f: number[]; alt: number; v: number; color: number };
+
+/** Everything needed to continue the simulation in another window. */
+export interface Snapshot {
+  p: number[]; f: number[];
+  alt: number; v: number; thrust: number; thrustCmd: number;
+  rud: number; rudCmd: number; rot: number; climb: number; pitch: number; roll: number;
+  auto: boolean; sack: number; delivered: number; missed: number;
+  target: number; done: boolean[]; started: boolean; t: number; leg: number;
+  inp: Input;
+}
+
+export interface Derived {
+  lat: number; lon: number; hdg: number; brg: number; dist: number; target: Place; home: boolean;
+}
+
+const CITY_V = CITIES.map(c => vec(c.lat, c.lon));
+const NORTH_V = vec(NORTH.lat, NORTH.lon);
+const placeOf = (i: number) => (i < 0 ? NORTH : CITIES[i]);
+const vOf = (i: number) => (i < 0 ? NORTH_V : CITY_V[i]);
+export const cityVector = vOf;
+
+export class Sim {
+  p = vec(89.4, 8);
+  f = new Vector3();
+  alt = 40; v = 0; thrust = 0; thrustCmd = 15;
+  rud = 0; rudCmd = 0; rot = 0; climb = 0; pitch = 0; roll = 0;
+  auto = false; sack = SACK; delivered = 0; missed = 0;
+  target = -1; done = CITIES.map(() => false); started = false; t = 0; leg = 1;
+  inp: Input = noInput();
+
+  constructor() {
+    const n = vec(88.4, 8);
+    this.f.copy(n.sub(this.p.clone().multiplyScalar(n.dot(this.p)))).normalize();
+    this.pickTarget();
+  }
+
+  derived(): Derived {
+    const [lat, lon] = latlon(this.p);
+    const target = placeOf(this.target);
+    return {
+      lat, lon, target, home: this.target < 0,
+      hdg: headingOf(this.p, this.f),
+      brg: bearing(lat, lon, target.lat, target.lon),
+      dist: gcDist(this.p, vOf(this.target))
+    };
+  }
+
+  /** Advance the physics. Only the window that owns the simulation passes authoritative = true;
+   *  the others run the same physics between snapshots so motion stays smooth, without game events. */
+  step(dt: number, inp: Input, authoritative: boolean): SimEvent[] {
+    const ev: SimEvent[] = [];
+    this.inp = inp;
+    this.t += dt;
+    if (this.started) {
+      if (inp.thrUp) this.thrustCmd = clamp(this.thrustCmd + 45 * dt, 0, 100);
+      if (inp.thrDown) this.thrustCmd = clamp(this.thrustCmd - 45 * dt, 0, 100);
+    }
+    // climb/sink: W/S command a vertical rate; the sleigh pitches nose up/down with it
+    const climbCmd = this.started ? (inp.climb ? 30 : 0) - (inp.sink ? 30 : 0) : 0;
+    this.climb += (climbCmd - this.climb) * Math.min(1, dt * 3);
+    this.alt = clamp(this.alt + this.climb * dt, MIN_ALT, MAX_ALT);
+    if ((this.alt <= MIN_ALT && this.climb < 0) || (this.alt >= MAX_ALT && this.climb > 0)) this.climb *= 0.5;
+
+    const d = this.derived();
+    if (inp.left || inp.right) this.rudCmd = (inp.right ? 35 : 0) - (inp.left ? 35 : 0);
+    else if (this.auto && this.started) this.rudCmd = clamp(wrap180(d.brg - d.hdg) * 1.4, -35, 35);
+    else this.rudCmd = 0;
+    this.rud += clamp(this.rudCmd - this.rud, -90 * dt, 90 * dt);
+    this.thrust += clamp(this.thrustCmd - this.thrust, -40 * dt, 40 * dt);
+    const vT = this.started ? (this.thrust / 100) * MAXV : 0;
+    this.v += (vT - this.v) * Math.min(1, dt * 0.8);
+    this.rot = (this.rud / 35) * 26 * (0.45 + 0.55 * Math.min(1, this.v / 60)); // deg/s
+
+    const sway = this.started ? Math.sin(this.t * 1.7) * (0.5 + this.thrust / 100) : 0;
+    this.pitch = (this.climb / 30) * 14 + sway;                                        // + = nose up
+    this.roll = (this.rud / 35) * 18 + (this.started ? Math.sin(this.t * 1.3) * 0.8 : 0); // + = starboard down
+
+    // integrate on the sphere
+    this.f.applyAxisAngle(this.p, -this.rot * D2R * dt);
+    const axis = new Vector3().crossVectors(this.p, this.f).normalize();
+    const ang = (this.v * dt) / RKM;
+    this.p.applyAxisAngle(axis, ang).normalize();
+    this.f.applyAxisAngle(axis, ang);
+    this.f.addScaledVector(this.p, -this.f.dot(this.p)).normalize();
+
+    if (authoritative && this.target < 0 && this.sack < SACK && gcDist(this.p, NORTH_V) < 200) {
+      this.sack = SACK;
+      ev.push({ type: 'toast', text: 'Sekken er fylt opp med 24 nye gaver' });
+      ev.push(...this.pickTarget());
+    }
+    return ev;
+  }
+
+  act(a: Action): SimEvent[] {
+    switch (a) {
+      case 'start': return this.start();
+      case 'drop': return this.drop();
+      case 'auto':
+        this.auto = !this.auto;
+        return this.auto ? [{ type: 'toast', text: 'Rudolf har tatt over styringen' }] : [];
+      case 'next': return this.pickTarget(this.target);
+    }
+  }
+
+  private start(): SimEvent[] {
+    if (this.started) return [];
+    this.started = true;
+    this.pickTarget();
+    return [{ type: 'toast', text: `Første stopp: ${placeOf(this.target).n}` }];
+  }
+
+  private pickTarget(skip?: number): SimEvent[] {
+    if (this.sack <= 0) { this.target = -1; return []; }
+    const open = CITIES.map((_, i) => i).filter(i => !this.done[i] && i !== skip);
+    if (!open.length) {
+      this.target = -1;
+      return [{ type: 'toast', text: 'Alle byer har fått gaver – god jul!' }];
+    }
+    open.sort((a, b) => gcDist(this.p, CITY_V[a]) - gcDist(this.p, CITY_V[b]));
+    this.target = open[0];
+    return [];
+  }
+
+  private drop(): SimEvent[] {
+    if (!this.started) return [];
+    if (this.sack <= 0) return [{ type: 'toast', text: 'Sekken er tom – fly til Nordpolen for påfyll' }];
+    this.sack--;
+    const ev: SimEvent[] = [{
+      type: 'gift', p: this.p.toArray(), f: this.f.toArray(), alt: this.alt, v: this.v,
+      color: [0x2f9e5b, 0x2f6ad1, 0xc21a26][this.sack % 3]
+    }];
+    const place = placeOf(this.target), d = gcDist(this.p, vOf(this.target));
+    if (this.target < 0) {
+      ev.push({ type: 'toast', text: 'Gaven havnet på verkstedet – den teller ikke' });
+    } else if (d <= HIT_KM) {
+      this.done[this.target] = true;
+      this.delivered++;
+      this.leg++;
+      ev.push({ type: 'toast', text: `Gave levert i ${place.n}!` });
+      ev.push(...this.pickTarget());
+    } else {
+      this.missed++;
+      ev.push({ type: 'toast', text: `Bom – ${Math.round(d)} km fra ${place.n}. Kom innenfor ringen.` });
+    }
+    if (this.sack === 0 && this.target >= 0) {
+      this.target = -1;
+      ev.push({ type: 'toast', text: 'Sekken er tom – kurs mot Nordpolen' });
+    }
+    return ev;
+  }
+
+  snapshot(): Snapshot {
+    return {
+      p: this.p.toArray(), f: this.f.toArray(),
+      alt: this.alt, v: this.v, thrust: this.thrust, thrustCmd: this.thrustCmd,
+      rud: this.rud, rudCmd: this.rudCmd, rot: this.rot, climb: this.climb, pitch: this.pitch, roll: this.roll,
+      auto: this.auto, sack: this.sack, delivered: this.delivered, missed: this.missed,
+      target: this.target, done: [...this.done], started: this.started, t: this.t, leg: this.leg,
+      inp: { ...this.inp }
+    };
+  }
+
+  load(s: Snapshot) {
+    const { p, f, done, inp, ...rest } = s;
+    this.p.fromArray(p);
+    this.f.fromArray(f);
+    this.done = [...done];
+    this.inp = { ...inp };
+    Object.assign(this, rest);
+  }
+}
