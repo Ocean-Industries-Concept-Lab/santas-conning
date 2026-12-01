@@ -29,10 +29,20 @@ interface Gift { b: THREE.Group; vel: THREE.Vector3 }
 
 const UPY = new THREE.Vector3(0, 1, 0);
 
-/** The 3D window: a moonlit Earth, the sleigh seen from behind, the target beacon and falling gifts. */
+/**
+ * The 3D window: a moonlit Earth, the sleigh seen from behind, the target beacon and falling gifts.
+ *
+ * It is drawn in two layers with the same camera, so HTML can sit between them:
+ * the globe (Earth, stars, drop zone, gifts) at the bottom, then the OpenBridge POI layer,
+ * then the sleigh, reindeer and snow on a transparent canvas on top.
+ */
 export class SkyScene {
   private renderer: THREE.WebGLRenderer;
+  private topRenderer: THREE.WebGLRenderer;
+  /** The globe: Earth, stars, drop zone and falling gifts. */
   private scene = new THREE.Scene();
+  /** Drawn above the POIs: the sleigh, the team and the snow around the camera. */
+  private top = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(52, 1, 0.005, 9000);
   private sleigh = new THREE.Group();
   private inner = new THREE.Group();
@@ -43,6 +53,9 @@ export class SkyScene {
   private snowGeo = new THREE.BufferGeometry();
   private gifts: Gift[] = [];
   private pois: PoiOverlay | null;
+  /** Corners of the box around the sleigh and team, in the frame of the inner (banking) group. */
+  private sleighBox: THREE.Vector3[] = [];
+  private tmp = new THREE.Vector3();
   private camUp = new THREE.Vector3();
   private camInit = false;
   private camLag = 0;
@@ -52,25 +65,34 @@ export class SkyScene {
   private reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   static readonly SNOW = 900;
 
-  constructor(private canvas: HTMLCanvasElement, private host: HTMLElement, poiLayer?: HTMLElement) {
-    this.pois = poiLayer ? new PoiOverlay(poiLayer) : null;
+  constructor(canvas: HTMLCanvasElement, topCanvas: HTMLCanvasElement, private host: HTMLElement, poiLayers?: [HTMLElement, HTMLElement]) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    const { scene } = this;
+    this.topRenderer = new THREE.WebGLRenderer({ canvas: topCanvas, antialias: true, alpha: true, premultipliedAlpha: true });
+    this.topRenderer.setClearColor(0x000000, 0);
+    for (const r of [this.renderer, this.topRenderer]) {
+      r.setPixelRatio(Math.min(devicePixelRatio, 2));
+      r.outputColorSpace = THREE.SRGBColorSpace;
+    }
+    this.pois = poiLayers ? new PoiOverlay(...poiLayers) : null;
+    const { scene, top } = this;
     scene.background = new THREE.Color(0x02050d);
     scene.fog = new THREE.FogExp2(0x2c4a80, 0.0075);
-    scene.add(this.camera);
-    scene.add(new THREE.HemisphereLight(0x9fb7ff, 0x0c1426, 0.9));
-    const moon = new THREE.DirectionalLight(0xc8d8ff, 1.4);
-    moon.position.copy(vec(20, -40).multiplyScalar(5000));
-    scene.add(moon);
+    top.fog = new THREE.FogExp2(0x2c4a80, 0.0075);
+    top.add(this.camera); // the snow hangs on the camera
+    // the same moonlight in both layers
+    for (const sc of [scene, top]) {
+      sc.add(new THREE.HemisphereLight(0x9fb7ff, 0x0c1426, 0.9));
+      const moon = new THREE.DirectionalLight(0xc8d8ff, 1.4);
+      moon.position.copy(vec(20, -40).multiplyScalar(5000));
+      sc.add(moon);
+    }
 
     this.buildEarth();
     this.buildStars();
     this.buildBeacon();
     this.buildSleigh();
     this.buildSnow();
+    this.measureSleigh();
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(host);
@@ -81,12 +103,14 @@ export class SkyScene {
     this.ro.disconnect();
     this.pois?.dispose();
     this.renderer.dispose();
+    this.topRenderer.dispose();
   }
 
   private resize() {
     const w = this.host.clientWidth, h = this.host.clientHeight;
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
+    this.topRenderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -166,12 +190,32 @@ export class SkyScene {
     this.scene.add(b);
   }
 
+  private measureSleigh() {
+    this.sleigh.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(this.sleigh);
+    b.expandByScalar(0.03); // room for the gallop and the swing of the team
+    // kept in the frame of the inner group, so the box banks and pitches with the sleigh
+    const toInner = this.inner.matrixWorld.clone().invert();
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z])
+      this.sleighBox.push(new THREE.Vector3(x, y, z).applyMatrix4(toInner));
+  }
+
+  /** Top of the sleigh and team on screen, in px from the top of the view. */
+  private sleighTop(h: number) {
+    let top = Infinity;
+    for (const c of this.sleighBox) {
+      const v = this.tmp.copy(c).applyMatrix4(this.inner.matrixWorld).project(this.camera);
+      if (v.z < 1) top = Math.min(top, (1 - v.y) / 2 * h);
+    }
+    return top;
+  }
+
   private buildSleigh() {
     const red = M(0xc21a26, { roughness: 0.4 }), gold = M(0xe0b04a, { metalness: 0.8, roughness: 0.3 }), white = M(0xf3f3f3, { roughness: 0.9 }),
       skin = M(0xf0c4a0), black = M(0x151515);
     const { sleigh, inner } = this;
     sleigh.add(inner);
-    this.scene.add(sleigh);
+    this.top.add(sleigh);
     inner.scale.setScalar(0.2);
 
     const sh = new THREE.Shape();
@@ -359,8 +403,12 @@ export class SkyScene {
       if (g.b.position.length() < R + 0.05) { this.scene.remove(g.b); this.gifts.splice(i, 1); }
     }
 
+    // the camera lives in the top scene, so bring its matrices up to date before the globe is drawn
+    this.camera.updateMatrixWorld();
     this.tiles?.update(this.camera);
     this.renderer.render(this.scene, this.camera);
-    this.pois?.update(sim, this.camera, this.host.clientWidth, this.host.clientHeight);
+    this.topRenderer.render(this.top, this.camera);
+    const h = this.host.clientHeight;
+    this.pois?.update(sim, this.camera, this.host.clientWidth, h, this.sleighTop(h));
   }
 }

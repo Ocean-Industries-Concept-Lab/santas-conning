@@ -7,13 +7,15 @@
   let { view }: { view: View } = $props();
   let host: HTMLElement;
   let canvas: HTMLCanvasElement;
+  let topCanvas: HTMLCanvasElement;
   let poiLayer: HTMLElement;
+  let edgeLayer: HTMLElement;
   let webglError = $state(false);
 
   onMount(() => {
     let scene: SkyScene | null = null;
     try {
-      scene = new SkyScene(canvas, host, poiLayer);
+      scene = new SkyScene(canvas, topCanvas, host, [poiLayer, edgeLayer]);
       game.attachScene(scene);
     } catch {
       webglError = true;
@@ -40,9 +42,14 @@
 
 <section class="sky" bind:this={host} aria-label="Utsikt bak sleden">
   <canvas bind:this={canvas} tabindex="0"></canvas>
+  <!-- layers from the bottom: the globe, the OpenBridge POIs as HTML, the sleigh -->
   <div class="pois" aria-hidden="true">
     <obc-poi-layer bind:this={poiLayer} overlapMode="grouping"></obc-poi-layer>
   </div>
+  <div class="pois" aria-hidden="true">
+    <obc-poi-layer bind:this={edgeLayer}></obc-poi-layer>
+  </div>
+  <canvas class="sleigh" bind:this={topCanvas} aria-hidden="true"></canvas>
 
   {#if webglError}
     <p class="nogl">Nettleseren din kunne ikke starte WebGL, så 3D-utsikten vises ikke. Conningen virker fortsatt.</p>
@@ -110,7 +117,8 @@
 <style>
   .sky { position: relative; overflow: hidden; background: #02050d; min-height: 0; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
-  .ov { position: absolute; z-index: 2; }
+  canvas.sleigh { z-index: 2; pointer-events: none; }
+  .ov { position: absolute; z-index: 3; }
   /* OpenBridge AR POIs: the layer's bottom edge is the anchor line, connectors run down to the cities */
   .pois { position: absolute; left: 0; right: 0; top: 0; height: 30%; z-index: 1; pointer-events: none; }
   .pois obc-poi-layer { position: absolute; left: 0; right: 0; bottom: 0; display: block; overflow: visible; }

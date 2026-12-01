@@ -62,8 +62,8 @@ Pushes til `main` bygges og publiseres til GitHub Pages av `.github/workflows/de
 | Fil | Innhold |
 | --- | --- |
 | `src/lib/sim.ts` | Simuleringen: posisjon på kula, kurs, fart, stamp, rull, gaver og mål |
-| `src/lib/scene.ts` | three.js-scenen: jorda, sleden, reinsdyra, mål-ringen og fallende gaver |
-| `src/lib/poi.ts` | OpenBridge AR-POI-er over 3D-utsikten: neste stopp med navn og avstand, og hake på byer som har fått gave |
+| `src/lib/scene.ts` | three.js-scenen i to lag: globen (jorda, mål-ringen, fallende gaver) nederst og sleden med reinsdyra øverst |
+| `src/lib/poi.ts` | OpenBridge AR-POI-er som et HTML-lag mellom globen og sleden: neste stopp med navn og avstand, og hake på byer som har fått gave |
 | `src/lib/game.svelte.ts` | Spill-løkka, tastatur og synkronisering mellom vinduer |
 | `src/lib/Sky.svelte` | 3D-utsikten med startkort og meldinger |
 | `src/lib/Conning.svelte` | Conningen med OpenBridge-komponentene |
