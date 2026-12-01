@@ -26,7 +26,6 @@
   const alerts = $derived.by(() => {
     const a: { t: 'warning' | 'caution' | 'notification'; m: string }[] = [];
     if (ui.alt < 15) a.push({ t: 'warning', m: 'Lav høyde' });
-    if (Math.abs(ui.roll) > BANK_WARN) a.push({ t: 'warning', m: `Krengning over ${BANK_WARN}°` });
     if (ui.sack === 0) a.push({ t: 'caution', m: 'Gavesekken er tom' });
     if (ui.inZone && ui.started) a.push({ t: 'notification', m: 'I slippsonen – slipp gave' });
     if (ui.auto) a.push({ t: 'notification', m: 'Rudolf-autopilot' });
@@ -171,7 +170,7 @@
     <div class="card roll">
       <h2>Rull <span>{Math.abs(ui.roll) < 0.5 ? '' : ui.roll > 0 ? 'Styrbord ' : 'Babord '}{Math.abs(ui.roll).toFixed(0)}°</span></h2>
       <div class="inst">
-        <obc-roll roll={ui.roll} vesselImageForeSrc={aftImg} label="Rull" unit="DEG" fractionDigits={0} maxRollAdvice={25}></obc-roll>
+        <obc-roll roll={ui.roll} vesselImageForeSrc={aftImg} label="Rull" unit="DEG" fractionDigits={0} maxRollAdvice={BANK_WARN} triggerRollAdvice={Math.abs(ui.roll) > BANK_WARN}></obc-roll>
       </div>
     </div>
 
