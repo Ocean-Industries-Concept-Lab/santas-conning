@@ -6,6 +6,10 @@ export const MAXV = 200;     // km/s at full thrust
 export const HIT_KM = 120;   // drop-zone radius
 export const SACK = 24;      // gifts per load
 export const MIN_ALT = 8, MAX_ALT = 250;
+export const MAX_ROLL = 26;   // deg bank at full rudder
+export const BANK_WARN = 15;  // deg bank that raises a warning
+/** Rate of turn at full rudder (deg/s): nimble when slow, sluggish at full speed. */
+export const rotMax = (v: number) => 40 - 28 * Math.min(1, Math.max(0, v) / MAXV);
 
 /** Held controls. Arrow keys steer the reindeer (left/right) and set thrust (up/down); W/S climb and sink. */
 export interface Input {
@@ -99,11 +103,11 @@ export class Sim {
     this.thrust += clamp(this.thrustCmd - this.thrust, -40 * dt, 40 * dt);
     const vT = this.started ? (this.thrust / 100) * MAXV : 0;
     this.v += (vT - this.v) * Math.min(1, dt * 0.8);
-    this.rot = (this.rud / 35) * 26 * (0.45 + 0.55 * Math.min(1, this.v / 60)); // deg/s
+    this.rot = (this.rud / 35) * rotMax(this.v); // deg/s
 
     const sway = this.started ? Math.sin(this.t * 1.7) * (0.5 + this.thrust / 100) : 0;
     this.pitch = (this.climb / 30) * 14 + sway;                                        // + = nose up
-    this.roll = (this.rud / 35) * 18 + (this.started ? Math.sin(this.t * 1.3) * 0.8 : 0); // + = starboard down
+    this.roll = (this.rud / 35) * MAX_ROLL + (this.started ? Math.sin(this.t * 1.3) * 0.8 : 0); // + = starboard down
 
     // integrate on the sphere
     this.f.applyAxisAngle(this.p, -this.rot * D2R * dt);

@@ -331,7 +331,7 @@ export class SkyScene {
 
     // camera rigidly behind and above; only the roll and a little yaw lag are smoothed
     const k = 1 - Math.exp(-dt * 4);
-    this.camLag += ((sim.rot / 26) * 0.07 - this.camLag) * k;
+    this.camLag += ((sim.rot / 40) * 0.07 - this.camLag) * k;
     const wantUp = up.clone().addScaledVector(right, -bank * 0.45).normalize();
     if (!this.camInit) { this.camUp.copy(wantUp); this.camInit = true; }
     this.camUp.lerp(wantUp, k).normalize();

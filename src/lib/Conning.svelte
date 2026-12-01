@@ -2,7 +2,7 @@
   import { game, type Theme } from './game.svelte';
   import { CITIES } from './cities';
   import { clamp } from './geo';
-  import { MAXV } from './sim';
+  import { BANK_WARN, MAXV } from './sim';
 
   let { layout }: { layout: 'half' | 'full' } = $props();
 
@@ -26,6 +26,7 @@
   const alerts = $derived.by(() => {
     const a: { t: 'warning' | 'caution' | 'notification'; m: string }[] = [];
     if (ui.alt < 15) a.push({ t: 'warning', m: 'Lav høyde' });
+    if (Math.abs(ui.roll) > BANK_WARN) a.push({ t: 'warning', m: `Krengning over ${BANK_WARN}°` });
     if (ui.sack === 0) a.push({ t: 'caution', m: 'Gavesekken er tom' });
     if (ui.inZone && ui.started) a.push({ t: 'notification', m: 'I slippsonen – slipp gave' });
     if (ui.auto) a.push({ t: 'notification', m: 'Rudolf-autopilot' });
