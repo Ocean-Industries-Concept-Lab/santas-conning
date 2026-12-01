@@ -27,7 +27,7 @@ export function mergeInputs(list: Iterable<Input>): Input {
   return out;
 }
 
-export type Action = 'start' | 'drop' | 'auto' | 'next';
+export type Action = 'start' | 'drop' | 'auto' | 'next' | 'restart';
 
 export type SimEvent =
   | { type: 'toast'; text: string }
@@ -40,6 +40,7 @@ export interface Snapshot {
   rud: number; rudCmd: number; rot: number; climb: number; pitch: number; roll: number;
   auto: boolean; sack: number; delivered: number; missed: number;
   target: number; done: boolean[]; started: boolean; t: number; leg: number;
+  time: number; finished: boolean;
   inp: Input;
 }
 
@@ -60,6 +61,10 @@ export class Sim {
   rud = 0; rudCmd = 0; rot = 0; climb = 0; pitch = 0; roll = 0;
   auto = false; sack = SACK; delivered = 0; missed = 0;
   target = -1; done = CITIES.map(() => false); started = false; t = 0; leg = 1;
+  /** Seconds on the clock: runs from the start until the last city has its gift. */
+  time = 0;
+  /** Every city has its gift; the clock has stopped. */
+  finished = false;
   inp: Input = noInput();
 
   constructor() {
@@ -85,6 +90,7 @@ export class Sim {
     const ev: SimEvent[] = [];
     this.inp = inp;
     this.t += dt;
+    if (this.started && !this.finished) this.time += dt;
     if (this.started) {
       if (inp.thrUp) this.thrustCmd = clamp(this.thrustCmd + 45 * dt, 0, 100);
       if (inp.thrDown) this.thrustCmd = clamp(this.thrustCmd - 45 * dt, 0, 100);
@@ -133,7 +139,16 @@ export class Sim {
         this.auto = !this.auto;
         return this.auto ? [{ type: 'toast', text: 'Rudolf har tatt over styringen' }] : [];
       case 'next': return this.pickTarget(this.target);
+      case 'restart': return this.restart();
     }
+  }
+
+  /** Back to the North Pole with a full sack, every city waiting and the clock at zero. */
+  private restart(): SimEvent[] {
+    const t = this.t;
+    this.load(new Sim().snapshot());
+    this.t = t; // the animation clock keeps running
+    return [];
   }
 
   private start(): SimEvent[] {
@@ -201,6 +216,7 @@ export class Sim {
       this.leg++;
       ev.push({ type: 'toast', text: `Gave levert i ${place.n}!` });
       ev.push(...this.pickTarget());
+      if (this.done.every(Boolean)) this.finished = true;
     } else {
       this.missed++;
       ev.push({ type: 'toast', text: `Bom – ${Math.round(d)} km fra ${place.n}. Kom innenfor ringen.` });
@@ -219,6 +235,7 @@ export class Sim {
       rud: this.rud, rudCmd: this.rudCmd, rot: this.rot, climb: this.climb, pitch: this.pitch, roll: this.roll,
       auto: this.auto, sack: this.sack, delivered: this.delivered, missed: this.missed,
       target: this.target, done: [...this.done], started: this.started, t: this.t, leg: this.leg,
+      time: this.time, finished: this.finished,
       inp: { ...this.inp }
     };
   }

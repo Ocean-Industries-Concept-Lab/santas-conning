@@ -1,7 +1,8 @@
 <script lang="ts">
   import { game, type Theme } from './game.svelte';
   import { CITIES, NORTH } from './cities';
-  import { clamp } from './geo';
+  import { clamp, fmtTime } from './geo';
+  import Finish from './Finish.svelte';
   import { BANK_WARN, MAXV } from './sim';
 
   let { layout }: { layout: 'half' | 'full' } = $props();
@@ -93,6 +94,8 @@
   </div>
 
   {#if layout === 'full'}
+    <!-- in the split view the 3D view shows the result; on its own the conning shows it -->
+    <Finish />
     <div class="toast" class:on={game.toastOn} role="status" aria-live="polite">{game.toastText}</div>
   {/if}
 
@@ -121,6 +124,10 @@
         <div><b>{ui.delivered}</b><span>Levert</span></div>
         <div><b>{ui.sack}</b><span>I sekken</span></div>
         <div><b>{ui.missed}</b><span>Bom</span></div>
+        <!-- in the split view the clock sits in the 3D view above -->
+        {#if layout === 'full'}
+          <div class="clock"><b>{fmtTime(ui.time)}</b><span>{ui.finished ? 'Total tid' : 'Tid'}</span></div>
+        {/if}
       </div>
 
       {#if layout === 'full'}
@@ -276,7 +283,8 @@
   .pos { font-variant-numeric: tabular-nums; font-size: 15px; white-space: nowrap; }
   .tally { display: flex; gap: 16px; font-variant-numeric: tabular-nums; }
   .tally b { display: block; font-size: 22px; font-weight: 570; line-height: 1.1; }
-  .tally span { font-size: 12px; color: var(--element-neutral-color); }
+  .tally span { font-size: 12px; color: var(--element-neutral-color); white-space: nowrap; }
+  .tally .clock { margin-left: auto; text-align: right; }
   .route { min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
   .route ul { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; min-height: 80px; border-top: 1px solid var(--border-divider-color); }
   .route li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border-divider-color); font-size: 14px; color: var(--element-neutral-color); }

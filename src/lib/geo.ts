@@ -52,3 +52,11 @@ export function fmtPos(lat: number, lon: number): string {
   };
   return f(lat, 2, 'NS') + '   ' + f(lon, 3, 'ØV');
 }
+
+/** A duration as m:ss, or h:mm:ss from an hour; with tenths when asked. */
+export function fmtTime(sec: number, tenths = false): string {
+  const t = Math.max(0, tenths ? Math.floor(sec * 10) / 10 : Math.floor(sec));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  const ss = tenths ? s.toFixed(1).padStart(4, '0').replace('.', ',') : String(s).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}

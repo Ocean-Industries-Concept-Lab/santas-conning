@@ -34,6 +34,8 @@ Kontrollere som støtter det, rister litt når en gave slippes.
 
 Neste stopp er merket med en stor OpenBridge AR-POI med navn og avstand, og de tre stoppene etter det med mindre, nummererte POI-er (2.–4.). Kom innenfor den gylne ringen rundt byen og slipp en gave. Byer som har fått gave, får en hake. Sekken har 24 gaver. Når den er tom, flyr du hjem til Nordpolen for påfyll.
 
+Klokka starter når du tar av og stopper når den siste byen har fått gaven sin. Da får du se total tid, hvor mange gaver du leverte og hvor mange som bommet. Klokka teller spilltid, så tid nettleseren henger eller vinduet er skjult, telles ikke.
+
 ## To skjermer på én PC
 
 Appen kan deles på to vinduer, ett for 3D-utsikten og ett for conningen:
@@ -67,6 +69,7 @@ Pushes til `main` bygges og publiseres til GitHub Pages av `.github/workflows/de
 | `src/lib/game.svelte.ts` | Spill-løkka, tastatur og synkronisering mellom vinduer |
 | `src/lib/Sky.svelte` | 3D-utsikten med startkort og meldinger |
 | `src/lib/Conning.svelte` | Conningen med OpenBridge-komponentene |
+| `src/lib/Finish.svelte` | Sluttkortet med total tid når alle gavene er levert |
 | `src/lib/cities.ts` | Byene du skal levere til |
 
 ### Sledeikonene

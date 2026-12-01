@@ -3,6 +3,8 @@
   import { game, type View } from './game.svelte';
   import { SkyScene } from './scene';
   import type { Input } from './sim';
+  import { fmtTime } from './geo';
+  import Finish from './Finish.svelte';
 
   let { view }: { view: View } = $props();
   let host: HTMLElement;
@@ -62,6 +64,12 @@
 
   <div class="toast ov" class:on={game.toastOn} role="status" aria-live="polite">{game.toastText}</div>
 
+  {#if game.ui.started}
+    <div class="clock ov" class:stopped={game.ui.finished} aria-label="Tid brukt">
+      <span>{game.ui.finished ? 'Total tid' : 'Tid'}</span><b>{fmtTime(game.ui.time)}</b>
+    </div>
+  {/if}
+
   <div class="tools ov">
     {#if view === 'combined'}
       <obc-button variant="normal" onclick={() => game.openSplit('conning')}>Del på to vinduer</obc-button>
@@ -94,6 +102,8 @@
       </obc-icon-button>
     {/each}
   </div>
+
+  <Finish />
 
   {#if !game.ui.started}
     <div class="start ov">
@@ -137,6 +147,13 @@
   }
   .toast.on { opacity: 1; }
   .tools { right: 10px; top: 10px; display: flex; gap: 8px; }
+  .clock {
+    left: 10px; top: 10px; display: flex; align-items: baseline; gap: 8px; padding: 4px 12px; border-radius: 8px;
+    background: var(--container-global-color); border: 1px solid var(--border-outline-color); color: var(--element-active-color);
+  }
+  .clock span { font-size: 12px; color: var(--element-neutral-color); }
+  .clock b { font-size: 20px; font-weight: 570; font-variant-numeric: tabular-nums; line-height: 28px; }
+  .clock.stopped b { color: var(--element-neutral-color); }
   .keyhint { left: 12px; bottom: 10px; font-size: 12px; color: #c9d3e6; opacity: 0.85; line-height: 22px; text-shadow: 0 1px 2px #000; }
   .keyhint kbd { background: rgba(0, 0, 0, 0.35); border-color: rgba(255, 255, 255, 0.25); color: #fff; font-size: 11px; min-width: 22px; line-height: 16px; }
   .pad { right: 10px; bottom: 10px; display: none; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); gap: 4px; }

@@ -27,6 +27,8 @@ export interface Ui {
   sack: number; delivered: number; missed: number; done: boolean[];
   /** The three stops after the current target: city indexes, -1 for the North Pole. */
   upcoming: number[];
+  /** Seconds on the clock, and whether every city has its gift so the clock has stopped. */
+  time: number; finished: boolean;
 }
 
 const CHANNEL = 'santas-conning';
@@ -314,7 +316,8 @@ class Game {
       target: d.target.n, targetSub: d.home ? d.target.c : `${d.target.c} · slipp innenfor ${HIT_KM} km`,
       leg: s.leg, pos: fmtPos(d.lat, d.lon),
       sack: s.sack, delivered: s.delivered, missed: s.missed, done: [...s.done],
-      upcoming: s.upcoming(3)
+      upcoming: s.upcoming(3),
+      time: s.time, finished: s.finished
     };
   }
 }
