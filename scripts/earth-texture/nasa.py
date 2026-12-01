@@ -19,6 +19,9 @@ import os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import seaice  # noqa: E402
+
 Image.MAX_IMAGE_PIXELS = None
 src = sys.argv[1]
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'tex')
@@ -29,28 +32,14 @@ def load(name, size, mode='RGB'):
     return im.resize(size, Image.LANCZOS)
 
 
-def noise(w, h, scale, seed):
-    a = np.random.default_rng(seed).random((h // scale + 2, w // scale + 2)).astype(np.float32)
-    return np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)).astype(np.float32) / 255
-
-
 def sea_ice(im):
-    """Blue Marble shows the Arctic Ocean as open water. Santa lives on the ice, so add a December pack-ice cap."""
+    """Adds the December pack ice (see seaice.py), a band of rows at a time to keep memory low."""
     w, h = im.size
-    a = np.asarray(im).astype(np.float32)
-    lat = np.linspace(90, -90, h, dtype=np.float32)[:, None] * np.ones((1, w), np.float32)
-    lon = np.linspace(-180, 180, w, dtype=np.float32)[None, :] * np.ones((h, 1), np.float32)
-    water = ((a[..., 2] > a[..., 0] + 25) & (a[..., 2] < 210)) | ((lat > 78) & (a.mean(-1) < 120))
-    n = noise(w, h, 96, 1) * 0.6 + noise(w, h, 24, 2) * 0.3 + noise(w, h, 6, 3) * 0.1
-    edge = 73 + 4 * np.sin(np.radians(lon) * 2 + 1)                             # ragged ice edge
-    edge += 6 * np.exp(-((lon + 12) / 28) ** 2)                                  # Gulf Stream keeps the Norwegian Sea open
-    hudson = np.clip(1 - np.maximum(np.abs(lon + 80) / 18, np.abs(lat - 61) / 12), 0, 1) ** 0.3  # Hudson Bay freezes over
-    f = np.clip((lat - edge) / 3 + (n - 0.5) * 1.4, 0, 1)
-    f = np.maximum(f, np.clip(hudson * 1.6 - 0.2 + (n - 0.5), 0, 1))
-    f = np.where(water, f, 0)
-    f = np.asarray(Image.fromarray((f * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(w / 4096))).astype(np.float32) / 255
-    ice = np.stack([205 + 30 * n, 220 + 25 * n, 235 + 18 * n], -1)
-    return Image.fromarray(np.clip(a * (1 - f[..., None]) + ice * f[..., None], 0, 255).astype(np.uint8))
+    a = np.asarray(im).copy()
+    lat, lon = seaice.centers(h, 90, -90), seaice.centers(w, -180, 180)
+    for y in range(0, h, 256):
+        a[y:y + 256] = seaice.apply(a[y:y + 256], lat[y:y + 256], lon)
+    return Image.fromarray(a)
 
 
 # ---------- colour ----------

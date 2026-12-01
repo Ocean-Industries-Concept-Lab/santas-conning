@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CITIES } from './cities';
 import { D2R, KPU, R, vec } from './geo';
 import { cityVector, HIT_KM, type Sim, type SimEvent } from './sim';
+import { EarthTiles } from './tiles';
 
 const base = import.meta.env.BASE_URL;
 
@@ -49,6 +50,7 @@ export class SkyScene {
   private goldGlow = glowTex(255, 200, 90);
   private greenGlow = glowTex(120, 255, 160);
   private ro: ResizeObserver;
+  private tiles: EarthTiles | null = null;
   private reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   static readonly SNOW = 900;
 
@@ -106,7 +108,7 @@ export class SkyScene {
     const big = gl.maxTextureSize >= 16384 && !coarse;
     const mat = new THREE.MeshStandardMaterial({
       normalScale: new THREE.Vector2(1.4, 1.4), roughness: 1, metalness: 0,
-      emissive: 0xffffff, emissiveIntensity: 1.5
+      emissive: 0x000000, emissiveIntensity: 1.5   // white once the lights map is there
     });
     const upgrade = (key: 'map' | 'emissiveMap', url: string) =>
       loader.load(base + url, t => {
@@ -116,6 +118,7 @@ export class SkyScene {
       });
     mat.map = tex('tex/earth-2k.jpg', true, () => {
       mat.emissiveMap = tex('tex/lights.jpg', true, () => {
+        mat.emissive.set(0xffffff);
         mat.normalMap = tex('tex/normal.jpg', false);
         mat.roughnessMap = tex('tex/rough.jpg', false);
         mat.needsUpdate = true;
@@ -126,6 +129,7 @@ export class SkyScene {
     });
     const earth = new THREE.Mesh(new THREE.SphereGeometry(R, 384, 192), mat);
     this.scene.add(earth);
+    this.tiles = new EarthTiles(this.scene, mat, base + 'tiles/', aniso, coarse);
     const atmo = new THREE.Mesh(
       new THREE.SphereGeometry(R * 1.03, 96, 48),
       new THREE.ShaderMaterial({
@@ -371,6 +375,7 @@ export class SkyScene {
       if (g.b.position.length() < R + 0.05) { this.scene.remove(g.b); this.gifts.splice(i, 1); }
     }
 
+    this.tiles?.update(this.camera);
     this.renderer.render(this.scene, this.camera);
   }
 }

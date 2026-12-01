@@ -26,6 +26,29 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+
+      # Detail tiles for the globe (NASA Blue Marble, ~150 MB). Too big for the repo, so they are made
+      # here from NASA's originals and cached until the scripts that make them change.
+      - id: tiles
+        uses: actions/cache@v4
+        with:
+          path: tiles-cache
+          key: earth-tiles-${{ hashFiles('scripts/earth-texture/tiles.py', 'scripts/earth-texture/seaice.py') }}
+      - if: steps.tiles.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: steps.tiles.outputs.cache-hit != 'true'
+        run: |
+          pip install numpy pillow
+          mkdir -p nasa
+          A=https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/december
+          for t in A1 A2 B1 B2 C1 C2 D1 D2; do
+            curl -fsSL --retry 4 -o nasa/world.topo.bathy.200412.3x21600x21600.$t.jpg $A/world.topo.bathy.200412.3x21600x21600.$t.jpg
+          done
+          python3 scripts/earth-texture/tiles.py nasa tiles-cache 3
+          rm -rf nasa
+      - run: cp -r tiles-cache dist/tiles
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

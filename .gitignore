@@ -2,3 +2,4 @@ node_modules
 dist
 public/vessels/*.svg
 scripts/earth-texture/land.json
+public/tiles
