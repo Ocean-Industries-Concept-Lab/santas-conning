@@ -74,10 +74,7 @@ Image.fromarray(r).save(os.path.join(out, 'rough.jpg'), quality=88, optimize=Tru
 
 # ---------- city lights ----------
 for size, name in (((8192, 4096), 'lights-8k.jpg'), ((W, H), 'lights.jpg')):
-    bm = np.asarray(load('BlackMarble_2016_3km.jpg', size, 'RGB').filter(ImageFilter.GaussianBlur(size[0] / 8192))).astype(np.float32)
-    # The lights are warm, the backdrop (land, ice, sea) is blue-grey. Keep what is warmer than the backdrop.
-    warm = np.clip(bm[..., 0] - 0.55 * bm[..., 2] - 10, 0, None)
-    v = np.clip(warm / 170, 0, 1) ** 1.1
-    rgb = np.stack([v * 255, v * 200, v * 125], -1)
+    bm = np.asarray(load('BlackMarble_2016_3km.jpg', size, 'RGB').filter(ImageFilter.GaussianBlur(size[0] / 8192)))
+    rgb = seaice.city_lights(bm)
     Image.fromarray(rgb.astype(np.uint8)).save(os.path.join(out, name), quality=86, optimize=True)
 print('done')

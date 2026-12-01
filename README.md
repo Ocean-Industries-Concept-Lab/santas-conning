@@ -103,21 +103,24 @@ python3 scripts/earth-texture/nasa.py /tmp/nasa   # krever numpy og Pillow
 
 #### Detaljfliser
 
-Nær bakken blir selv 8k uskarpt (5 km per piksel). Derfor legges det skarpere fliser over jorda rundt sleden, laget fra NASAs fulle Blue Marble på 500 m per piksel. Flisene er 512×512 piksler i tre nivåer (ca. 2,4 km, 1,2 km og 610 m per piksel), og bare flisene nær kameraet lastes. Hav og områder nærmere polene enn 80° har ikke fliser; der vises jordteksturen. Relieff og bylys kommer fortsatt fra jordteksturene, så flisene blir lyssatt likt med resten av jorda.
+Nær bakken blir selv 8k uskarpt (5 km per piksel). Derfor legges det skarpere fliser over jorda rundt sleden, laget fra NASAs fulle Blue Marble og Black Marble på 500 m per piksel. Flisene er 512×512 piksler i tre nivåer (ca. 2,4 km, 1,2 km og 610 m per piksel), og bare flisene nær kameraet lastes. Hav og områder nærmere polene enn 80° har ikke fliser; der vises jordteksturen. Hver flis har også egne bylys (der det er lys), så byer blir lysende flekker i riktig form i stedet for firkantede klatter. Relieff og ruhet kommer fra jordteksturene, så flisene blir lyssatt likt med resten av jorda.
 
 | Fil | Innhold |
 | --- | --- |
-| `scripts/earth-texture/tiles.py` | Kutter NASA-bildene til fliser i `<z>/<x>_<y>.jpg` og lager `index.json` |
-| `scripts/earth-texture/seaice.py` | Havisen, felles for jordteksturen og flisene så de møtes uten skjøt |
+| `scripts/earth-texture/tiles.py` | Kutter NASA-bildene til fliser i `<z>/<x>_<y>.jpg` (bylys i `l/<z>/<x>_<y>.jpg`) og lager `index.json` |
+| `scripts/earth-texture/seaice.py` | Havisen og bylysfilteret, felles for jordteksturen og flisene så de møtes uten skjøt |
 | `src/lib/tiles.ts` | Velger, laster og tegner flisene rundt kameraet |
 
-Flisene er rundt 150 MB og ligger ikke i repoet. Deploy-workflowen laster ned de åtte NASA-delene (ca. 440 MB), lager flisene og cacher dem til `tiles.py` eller `seaice.py` endres. Uten fliser (for eksempel med `npm run dev`) vises bare jordteksturen. Vil du teste flisene lokalt:
+Flisene er rundt 210 MB og ligger ikke i repoet. Deploy-workflowen laster ned de 16 NASA-delene (ca. 700 MB), lager flisene og cacher dem til `tiles.py` eller `seaice.py` endres. Uten fliser (for eksempel med `npm run dev`) vises bare jordteksturen. Vil du teste flisene lokalt:
 
 ```sh
 A=https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/december
 mkdir -p /tmp/nasa
-for t in A1 A2 B1 B2 C1 C2 D1 D2; do curl -Lo /tmp/nasa/world.topo.bathy.200412.3x21600x21600.$t.jpg $A/world.topo.bathy.200412.3x21600x21600.$t.jpg; done
-python3 scripts/earth-texture/tiles.py /tmp/nasa public/tiles 3
+for t in A1 A2 B1 B2 C1 C2 D1 D2; do
+  curl -Lo /tmp/nasa/world.topo.bathy.200412.3x21600x21600.$t.jpg $A/world.topo.bathy.200412.3x21600x21600.$t.jpg
+  curl -Lo /tmp/nasa/BlackMarble_2016_$t.jpg https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144898/BlackMarble_2016_$t.jpg
+done
+python3 scripts/earth-texture/tiles.py /tmp/nasa public/tiles 2   # ca. 3 GB minne per prosess
 ```
 
 Det gamle, tegnede jordkartet laget fra Natural Earth (`tex.py`) ligger fortsatt i `scripts/earth-texture/`.

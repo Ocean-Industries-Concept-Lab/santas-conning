@@ -12,16 +12,18 @@ import { D2R, R, vec } from './geo';
  * covers a coarse one that is still showing while its children load. Where no tile is loaded (open sea,
  * the poles, or before anything has arrived) the globe texture underneath shows through.
  *
- * Only the colour comes from the tile. Relief, roughness and city lights come from the globe's own
- * textures, read through the patch's global UVs, so patches light up exactly like the globe around them.
+ * Colour and city lights come from the tile (uv1). Relief and roughness come from the globe's own
+ * textures, read through the patch's global UVs (uv), so patches are lit exactly like the globe around them.
  */
 
-interface Index { size: number; levels: number[]; maxLat: number; tiles: Record<string, string[]> }
+interface Index { size: number; levels: number[]; maxLat: number; tiles: Record<string, string[]>; lights?: Record<string, string[]> }
 
 interface Tile {
   key: string; z: number; x: number; y: number;
   state: 'loading' | 'ready' | 'failed';
   mesh?: THREE.Mesh; mat?: THREE.MeshStandardMaterial; tex?: THREE.Texture;
+  /** City lights: 'own' = this tile has a lights tile, 'none' = dark, 'globe' = use the globe's lights map. */
+  lights: 'own' | 'none' | 'globe'; light?: THREE.Texture;
   used: number;
 }
 
@@ -32,6 +34,7 @@ const POLAR_LAT = 72;    // near the poles tiles are thin slivers; stop one leve
 export class EarthTiles {
   private index: Index | null = null;
   private exists = new Map<number, Set<string>>();
+  private lit: Map<number, Set<string>> | null = null;
   private minZ = 4;
   private maxZ = 6;
   private tiles = new Map<string, Tile>();
@@ -40,6 +43,10 @@ export class EarthTiles {
   private loads = 0;
   private frame = 0;
   private cam = new THREE.Vector3();
+  private frustum = new THREE.Frustum();
+  private horizon = 0;
+  private sphere = new THREE.Sphere();
+  private m4 = new THREE.Matrix4();
   private readonly cacheMax: number;
 
   constructor(scene: THREE.Scene, private base: THREE.MeshStandardMaterial, private url: string, private aniso: number, small: boolean) {
@@ -53,15 +60,20 @@ export class EarthTiles {
         this.minZ = Math.min(...ix.levels);
         this.maxZ = Math.max(...ix.levels);
         for (const z of ix.levels) this.exists.set(z, new Set(ix.tiles[String(z)] ?? []));
+        if (ix.lights) this.lit = new Map(ix.levels.map(z => [z, new Set(ix.lights![String(z)] ?? [])]));
       })
       .catch(() => { /* no tiles here (e.g. local dev): the globe texture alone is used */ });
   }
 
   update(camera: THREE.Camera) {
     if (!this.index) return;
-    this.cam.copy(camera.position);
     this.frame++;
     if (this.frame % 6) { this.syncMaterials(); return; }
+    camera.updateMatrixWorld();
+    this.cam.setFromMatrixPosition(camera.matrixWorld);
+    this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const h = Math.max(0.1, this.cam.length() - R);
+    this.horizon = Math.sqrt(2 * R * h + h * h);
 
     // 1. which tiles we want, nearest first
     const want: { z: number; x: number; y: number; d: number }[] = [];
@@ -95,6 +107,10 @@ export class EarthTiles {
     const c = vec(north - deg / 2, west + deg / 2).multiplyScalar(R);
     const d = c.distanceTo(this.cam);
     const size = deg * D2R * R;
+    // skip what is past the horizon or outside the view (the tile is inside a sphere of radius ~0.75 size)
+    const rad = size * 0.75;
+    if (d - rad > this.horizon) return;
+    if (!this.frustum.intersectsSphere(this.sphere.set(c, rad))) return;
     const polar = Math.min(Math.abs(north), Math.abs(north - deg)) > POLAR_LAT;
     const deepest = polar ? this.maxZ - 1 : this.maxZ;
     if (z < deepest && d < SPLIT * size) {
@@ -112,7 +128,8 @@ export class EarthTiles {
   private request(z: number, x: number, y: number) {
     if (this.loads >= MAX_LOADS) return;
     const k = key(z, x, y);
-    const t: Tile = { key: k, z, x, y, state: 'loading', used: this.frame };
+    const lights = !this.lit ? 'globe' : this.lit.get(z)?.has(`${x}_${y}`) ? 'own' : 'none';
+    const t: Tile = { key: k, z, x, y, state: 'loading', lights, used: this.frame };
     this.tiles.set(k, t);
     this.loads++;
     this.loader.load(`${this.url}${z}/${x}_${y}.jpg`, tex => {
@@ -129,6 +146,15 @@ export class EarthTiles {
       t.mesh.renderOrder = 1;
       this.group.add(t.mesh);
       t.state = 'ready';
+      if (t.lights === 'own') {
+        this.loader.load(`${this.url}l/${z}/${x}_${y}.jpg`, lt => {
+          if (this.tiles.get(k) !== t) { lt.dispose(); return; }
+          lt.colorSpace = THREE.SRGBColorSpace;
+          lt.channel = 1;
+          lt.wrapS = lt.wrapT = THREE.ClampToEdgeWrapping;
+          t.light = lt;
+        }, undefined, () => { t.lights = 'globe'; });
+      }
     }, undefined, () => { this.loads--; t.state = 'failed'; });
   }
 
@@ -141,14 +167,19 @@ export class EarthTiles {
     });
   }
 
-  /** The globe swaps in sharper relief and lights as they arrive; keep the patches in step. */
+  /** The globe swaps in sharper relief and lights as they arrive, and a tile's own lights come after
+   *  its colour; keep the patches in step. Until a tile's lights arrive it borrows the globe's. */
   private syncMaterials() {
     const b = this.base;
     for (const t of this.tiles.values()) {
       const m = t.mat;
       if (!m || !t.mesh?.visible) continue;
-      if (m.normalMap !== b.normalMap || m.roughnessMap !== b.roughnessMap || m.emissiveMap !== b.emissiveMap) {
-        m.normalMap = b.normalMap; m.roughnessMap = b.roughnessMap; m.emissiveMap = b.emissiveMap;
+      const lights = t.light ?? (t.lights === 'none' ? null : b.emissiveMap);
+      const glow = lights && b.emissiveMap ? b.emissive : BLACK;
+      if (!m.emissive.equals(glow)) m.emissive.copy(glow);
+      m.emissiveIntensity = b.emissiveIntensity;
+      if (m.normalMap !== b.normalMap || m.roughnessMap !== b.roughnessMap || m.emissiveMap !== lights) {
+        m.normalMap = b.normalMap; m.roughnessMap = b.roughnessMap; m.emissiveMap = lights;
         m.needsUpdate = true;
       }
     }
@@ -163,12 +194,14 @@ export class EarthTiles {
       if (t.mesh) { this.group.remove(t.mesh); t.mesh.geometry.dispose(); }
       t.mat?.dispose();
       t.tex?.dispose();
+      t.light?.dispose();
       this.tiles.delete(t.key);
     }
   }
 }
 
 const key = (z: number, x: number, y: number) => `${z}/${x}_${y}`;
+const BLACK = new THREE.Color(0x000000);
 
 /** A patch of sphere for one tile. uv: global (like the globe), uv1: across the tile. */
 function patch(z: number, x: number, y: number) {

@@ -1,4 +1,4 @@
-"""December pack ice for the Blue Marble imagery.
+"""December pack ice for the Blue Marble imagery, and the city-light filter for Black Marble.
 
 Blue Marble shows the Arctic Ocean as open water. Santa lives on the ice, so we add an ice cap and a
 frozen Hudson Bay. The noise is a function of latitude and longitude, not of pixels, so the globe
@@ -52,6 +52,15 @@ def apply(rgb, lat, lon):
     f = np.where(water, f, 0)[..., None]
     ice = np.stack([205 + 30 * n, 220 + 25 * n, 235 + 18 * n], -1)
     return np.clip(a * (1 - f) + ice * f, 0, 255).astype(np.uint8)
+
+
+def city_lights(rgb):
+    """Black Marble -> emissive map. The lights are warm and the backdrop (land, ice, sea) is blue-grey,
+    so keep what is warmer than the backdrop and give it a sodium-lamp colour."""
+    a = rgb.astype(np.float32)
+    warm = np.clip(a[..., 0] - 0.55 * a[..., 2] - 10, 0, None)
+    v = np.clip(warm / 170, 0, 1) ** 1.1
+    return np.stack([v * 255, v * 200, v * 125], -1).astype(np.uint8)
 
 
 def centers(n, lo, hi):
