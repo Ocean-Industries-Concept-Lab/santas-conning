@@ -92,25 +92,39 @@ export class SkyScene {
   private buildEarth() {
     const loader = new THREE.TextureLoader();
     const aniso = this.renderer.capabilities.getMaxAnisotropy();
-    const tex = (url: string, color = true) => {
-      const t = loader.load(base + url);
+    const prep = (t: THREE.Texture, color: boolean) => {
       t.anisotropy = aniso;
       if (color) t.colorSpace = THREE.SRGBColorSpace;
       return t;
     };
-    // NASA Blue Marble (December, with snow) – the 8k version only where the GPU and memory allow it.
+    const tex = (url: string, color = true, onLoad?: (t: THREE.Texture) => void) =>
+      prep(loader.load(base + url, onLoad), color);
+    // NASA Blue Marble (December, with snow). A small 2k image comes first so the globe shows at once,
+    // then the sharp one replaces it: 8k where the GPU and memory allow it, 4k elsewhere.
     const gl = this.renderer.capabilities;
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     const big = gl.maxTextureSize >= 16384 && !coarse;
-    const earth = new THREE.Mesh(
-      new THREE.SphereGeometry(R, 384, 192),
-      new THREE.MeshStandardMaterial({
-        map: tex(big ? 'tex/earth-8k.jpg' : 'tex/earth.jpg'),
-        normalMap: tex('tex/normal.jpg', false), normalScale: new THREE.Vector2(1.4, 1.4),
-        roughnessMap: tex('tex/rough.jpg', false), roughness: 1, metalness: 0,
-        emissiveMap: tex(big ? 'tex/lights-8k.jpg' : 'tex/lights.jpg'), emissive: 0xffffff, emissiveIntensity: 1.5
-      })
-    );
+    const mat = new THREE.MeshStandardMaterial({
+      normalScale: new THREE.Vector2(1.4, 1.4), roughness: 1, metalness: 0,
+      emissive: 0xffffff, emissiveIntensity: 1.5
+    });
+    const upgrade = (key: 'map' | 'emissiveMap', url: string) =>
+      loader.load(base + url, t => {
+        const old = mat[key];
+        mat[key] = prep(t, true);
+        old?.dispose();
+      });
+    mat.map = tex('tex/earth-2k.jpg', true, () => {
+      mat.emissiveMap = tex('tex/lights.jpg', true, () => {
+        mat.normalMap = tex('tex/normal.jpg', false);
+        mat.roughnessMap = tex('tex/rough.jpg', false);
+        mat.needsUpdate = true;
+        upgrade('map', big ? 'tex/earth-8k.jpg' : 'tex/earth.jpg');
+        if (big) upgrade('emissiveMap', 'tex/lights-8k.jpg');
+      });
+      mat.needsUpdate = true;
+    });
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(R, 384, 192), mat);
     this.scene.add(earth);
     const atmo = new THREE.Mesh(
       new THREE.SphereGeometry(R * 1.03, 96, 48),

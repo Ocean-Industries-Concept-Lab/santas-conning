@@ -10,6 +10,7 @@ The download dir must hold these files from assets.science.nasa.gov:
 Outputs:
   earth-8k.jpg  8192x4096 colour, for big GPUs
   earth.jpg     4096x2048 colour
+  earth-2k.jpg  2048x1024 colour, shown while the big one loads
   normal.jpg    4096x2048 tangent-space normal map from the elevation (OpenGL convention, +Y north)
   rough.jpg     2048x1024 roughness: dark on open water so the moon glints off the sea
   lights.jpg    4096x2048 city lights for the emissive map (lights-8k.jpg: 8192x4096)
@@ -57,6 +58,7 @@ big = sea_ice(load('world.topo.bathy.200412.3x21600x10800.jpg', (8192, 4096)))
 big.save(os.path.join(out, 'earth-8k.jpg'), quality=84, optimize=True, progressive=True)
 col = big.resize((4096, 2048), Image.LANCZOS)
 col.save(os.path.join(out, 'earth.jpg'), quality=86, optimize=True, progressive=True)
+col.resize((2048, 1024), Image.LANCZOS).save(os.path.join(out, 'earth-2k.jpg'), quality=82, optimize=True)
 
 # ---------- relief: normal map ----------
 W, H = 4096, 2048
