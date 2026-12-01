@@ -7,12 +7,13 @@
   let { view }: { view: View } = $props();
   let host: HTMLElement;
   let canvas: HTMLCanvasElement;
+  let poiLayer: HTMLElement;
   let webglError = $state(false);
 
   onMount(() => {
     let scene: SkyScene | null = null;
     try {
-      scene = new SkyScene(canvas, host);
+      scene = new SkyScene(canvas, host, poiLayer);
       game.attachScene(scene);
     } catch {
       webglError = true;
@@ -39,6 +40,9 @@
 
 <section class="sky" bind:this={host} aria-label="Utsikt bak sleden">
   <canvas bind:this={canvas} tabindex="0"></canvas>
+  <div class="pois" aria-hidden="true">
+    <obc-poi-layer bind:this={poiLayer} overlapMode="grouping"></obc-poi-layer>
+  </div>
 
   {#if webglError}
     <p class="nogl">Nettleseren din kunne ikke starte WebGL, så 3D-utsikten vises ikke. Conningen virker fortsatt.</p>
@@ -107,6 +111,9 @@
   .sky { position: relative; overflow: hidden; background: #02050d; min-height: 0; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
   .ov { position: absolute; z-index: 2; }
+  /* OpenBridge AR POIs: the layer's bottom edge is the anchor line, connectors run down to the cities */
+  .pois { position: absolute; left: 0; right: 0; top: 0; height: 30%; z-index: 1; pointer-events: none; }
+  .pois obc-poi-layer { position: absolute; left: 0; right: 0; bottom: 0; display: block; overflow: visible; }
   .nogl { position: absolute; inset: auto 16px 50% 16px; text-align: center; color: #c9d3e6; }
   .toast {
     left: 50%; top: 14px; transform: translateX(-50%);

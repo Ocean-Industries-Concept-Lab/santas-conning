@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { CITIES } from './cities';
 import { D2R, KPU, R, vec } from './geo';
 import { cityVector, HIT_KM, type Sim, type SimEvent } from './sim';
 import { EarthTiles } from './tiles';
+import { PoiOverlay } from './poi';
 
 const base = import.meta.env.BASE_URL;
 
@@ -40,21 +40,20 @@ export class SkyScene {
   private deer: Deer[] = [];
   private reinGeo = new THREE.BufferGeometry();
   private beacon = new THREE.Group();
-  private beaconStar!: THREE.Sprite;
   private snowGeo = new THREE.BufferGeometry();
   private gifts: Gift[] = [];
-  private markers = new Map<number, THREE.Sprite>();
+  private pois: PoiOverlay | null;
   private camUp = new THREE.Vector3();
   private camInit = false;
   private camLag = 0;
   private goldGlow = glowTex(255, 200, 90);
-  private greenGlow = glowTex(120, 255, 160);
   private ro: ResizeObserver;
   private tiles: EarthTiles | null = null;
   private reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   static readonly SNOW = 900;
 
-  constructor(private canvas: HTMLCanvasElement, private host: HTMLElement) {
+  constructor(private canvas: HTMLCanvasElement, private host: HTMLElement, poiLayer?: HTMLElement) {
+    this.pois = poiLayer ? new PoiOverlay(poiLayer) : null;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -80,6 +79,7 @@ export class SkyScene {
 
   dispose() {
     this.ro.disconnect();
+    this.pois?.dispose();
     this.renderer.dispose();
   }
 
@@ -163,11 +163,6 @@ export class SkyScene {
     const disc = new THREE.Mesh(new THREE.CircleGeometry(ringR * 0.93, 96),
       new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false, fog: false }));
     disc.position.y = 0.28; disc.rotation.x = -Math.PI / 2; b.add(disc);
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.45, 40, 16, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    beam.position.y = 20; b.add(beam);
-    this.beaconStar = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.goldGlow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
-    this.beaconStar.position.y = 41; this.beaconStar.scale.set(9, 9, 1); b.add(this.beaconStar);
     this.scene.add(b);
   }
 
@@ -340,21 +335,10 @@ export class SkyScene {
     cam.up.copy(this.camUp);
     cam.lookAt(sleigh.position.clone().addScaledVector(fwd, 2.2).addScaledVector(up, 0.12));
 
-    // beacon on the current target, markers on delivered cities
+    // drop-zone ring on the current target; OpenBridge AR POIs mark the target and delivered cities
     const tv = cityVector(sim.target);
     this.beacon.position.copy(tv).multiplyScalar(R);
     this.beacon.quaternion.setFromUnitVectors(UPY, tv);
-    const bs = 1 + Math.sin(sim.t * 3) * 0.04;
-    this.beaconStar.scale.set(9 * bs, 9 * bs, 1);
-    sim.done.forEach((done, i) => {
-      if (done && !this.markers.has(i)) {
-        const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.greenGlow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7, fog: false }));
-        mk.scale.set(2.5, 2.5, 1);
-        mk.position.copy(vec(CITIES[i].lat, CITIES[i].lon)).multiplyScalar(R + 1);
-        this.scene.add(mk);
-        this.markers.set(i, mk);
-      }
-    });
 
     // snow streaks toward the camera
     const sp = this.snowGeo.attributes.position.array as Float32Array, sv = (2 + sim.v * 0.12) * dt;
@@ -377,5 +361,6 @@ export class SkyScene {
 
     this.tiles?.update(this.camera);
     this.renderer.render(this.scene, this.camera);
+    this.pois?.update(sim, this.camera, this.host.clientWidth, this.host.clientHeight);
   }
 }
