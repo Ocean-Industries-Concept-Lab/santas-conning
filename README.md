@@ -32,7 +32,7 @@ Xbox- og Nintendo-kontrollere (Switch Pro, Joy-Con-par) virker i nettleseren. Ko
 
 Kontrollere som støtter det, rister litt når en gave slippes.
 
-Neste stopp er merket med en OpenBridge AR-POI med navn og avstand. Kom innenfor den gylne ringen rundt byen og slipp en gave. Byer som har fått gave, får en hake. Sekken har 24 gaver. Når den er tom, flyr du hjem til Nordpolen for påfyll.
+Neste stopp er merket med en stor OpenBridge AR-POI med navn og avstand, og de tre stoppene etter det med mindre, nummererte POI-er (2.–4.). Kom innenfor den gylne ringen rundt byen og slipp en gave. Byer som har fått gave, får en hake. Sekken har 24 gaver. Når den er tom, flyr du hjem til Nordpolen for påfyll.
 
 ## To skjermer på én PC
 
@@ -63,7 +63,7 @@ Pushes til `main` bygges og publiseres til GitHub Pages av `.github/workflows/de
 | --- | --- |
 | `src/lib/sim.ts` | Simuleringen: posisjon på kula, kurs, fart, stamp, rull, gaver og mål |
 | `src/lib/scene.ts` | three.js-scenen i to lag: globen (jorda, mål-ringen, fallende gaver) nederst og sleden med reinsdyra øverst |
-| `src/lib/poi.ts` | OpenBridge AR-POI-er som et HTML-lag mellom globen og sleden: neste stopp med navn og avstand, og hake på byer som har fått gave |
+| `src/lib/poi.ts` | OpenBridge AR-POI-er som et HTML-lag mellom globen og sleden: neste stopp med navn og avstand, de tre neste stoppene etter det, og hake på byer som har fått gave |
 | `src/lib/game.svelte.ts` | Spill-løkka, tastatur og synkronisering mellom vinduer |
 | `src/lib/Sky.svelte` | 3D-utsikten med startkort og meldinger |
 | `src/lib/Conning.svelte` | Conningen med OpenBridge-komponentene |

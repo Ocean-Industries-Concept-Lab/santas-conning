@@ -25,6 +25,8 @@ export interface Ui {
   dist: number; eta: number | null; inZone: boolean; home: boolean;
   target: string; targetSub: string; leg: number; pos: string;
   sack: number; delivered: number; missed: number; done: boolean[];
+  /** The three stops after the current target: city indexes, -1 for the North Pole. */
+  upcoming: number[];
 }
 
 const CHANNEL = 'santas-conning';
@@ -311,7 +313,8 @@ class Game {
       inZone: !d.home && d.dist <= HIT_KM, home: d.home,
       target: d.target.n, targetSub: d.home ? d.target.c : `${d.target.c} · slipp innenfor ${HIT_KM} km`,
       leg: s.leg, pos: fmtPos(d.lat, d.lon),
-      sack: s.sack, delivered: s.delivered, missed: s.missed, done: [...s.done]
+      sack: s.sack, delivered: s.delivered, missed: s.missed, done: [...s.done],
+      upcoming: s.upcoming(3)
     };
   }
 }

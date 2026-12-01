@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import '@oicl/openbridge-webcomponents/dist/ar/poi-layer/poi-layer.js';
 import '@oicl/openbridge-webcomponents/dist/ar/poi/poi-data.js';
 import '@oicl/openbridge-webcomponents/dist/icons/icon-waypoint-active-filled.js';
+import '@oicl/openbridge-webcomponents/dist/icons/icon-waypoint-next-iec.js';
 import '@oicl/openbridge-webcomponents/dist/icons/icon-home.js';
 import '@oicl/openbridge-webcomponents/dist/icons/icon-check-google.js';
 import type { ObcPoiData } from '@oicl/openbridge-webcomponents/dist/ar/poi/poi-data.js';
@@ -15,7 +16,7 @@ const BUTTON_ROOM = 120;
 /** Shortest connector line, in px. */
 const MIN_LINE = 24;
 /** The shortest connector OpenBridge can draw, in px. */
-const MIN_Y = 2;
+const MIN_Y = 2; // OpenBridge draws a shorter connector with a negative height
 /** Distance from the view edge to the centre of the mark for a target outside the view, in px
  *  (room for the button and the arrow that OpenBridge draws beside it). */
 const EDGE = 84;
@@ -24,11 +25,16 @@ const SLEIGH_GAP = 8;
 
 interface Mark { el: ObcPoiData; in: HTMLElement | null }
 
+/** How many stops after the current target are shown. */
+const UPCOMING = 3;
+
 /**
  * OpenBridge AR points of interest over the 3D view: the next stop with its name and distance,
- * and a check mark on each city that has had its gift.
+ * the three stops after it, numbered 2–4, and a check mark on each city that has had its gift.
  *
- * The POIs live in an `obc-poi-layer`, so marks that come close on screen group together.
+ * The next stop stands out: a large selected button with a filled waypoint and the distance,
+ * in a layer of its own above the others, so it is never folded into a group or hidden.
+ * The other marks share an `obc-poi-layer`, so marks that come close on screen group together.
  * All buttons share one anchor line; each connector runs down from it to the city on the ground.
  * The anchor line follows the highest visible target, so the buttons stay just above the horizon,
  * and keeps clear of the sleigh, which is drawn above the POIs: the connectors may pass behind it,
@@ -39,34 +45,48 @@ export class PoiOverlay {
   private targetIdx = NaN;
   private targetDist = -1;
   private delivered = new Map<number, Mark>();
+  private later: Mark[] = [];
+  private laterIdx: number[] = [];
   private wrap: HTMLElement;
+  private targetWrap: HTMLElement;
   private edgeWrap: HTMLElement;
   private anchor = -1;
   private dirty = new Set<HTMLElement>();
   private v = new THREE.Vector3();
+  private tmp = new THREE.Vector3();
   private camN = new THREE.Vector3();
   private onResize = (e: Event) => {
     (e.currentTarget as HTMLElement).style.height = `${(e as CustomEvent<{ height: number }>).detail.height}px`;
   };
 
   /**
-   * `layer` holds the marks in view. `edgeLayer` holds the next stop while it is outside the view,
+   * `layer` holds the upcoming stops and delivered cities in view, `targetLayer` (drawn above it)
+   * the next stop in view. `edgeLayer` holds the next stop while it is outside the view,
    * at the side of the view and halfway down, clear of the buttons in the corners.
    */
-  constructor(private layer: HTMLElement, private edgeLayer: HTMLElement) {
+  constructor(private layer: HTMLElement, private targetLayer: HTMLElement, private edgeLayer: HTMLElement) {
     this.wrap = layer.parentElement!;
+    this.targetWrap = targetLayer.parentElement!;
     this.edgeWrap = edgeLayer.parentElement!;
-    for (const l of [layer, edgeLayer]) l.addEventListener('layer-resize', this.onResize);
+    for (const l of this.layers) l.addEventListener('layer-resize', this.onResize);
     this.target = this.make('enhanced');
     this.target.el.selected = true;
     this.target.el.hasHeader = true;
     this.target.el.hasPointer = true;
+    for (let k = 0; k < UPCOMING; k++) {
+      const m = this.make('button');
+      m.el.hasHeader = true;
+      this.setIcon(m.el, 'obi-waypoint-next-iec');
+      this.later.push(m);
+    }
   }
 
+  private get layers() { return [this.layer, this.targetLayer, this.edgeLayer]; }
+
   dispose() {
-    for (const l of [this.layer, this.edgeLayer]) l.removeEventListener('layer-resize', this.onResize);
+    for (const l of this.layers) l.removeEventListener('layer-resize', this.onResize);
     this.target.el.remove();
-    for (const m of this.delivered.values()) m.el.remove();
+    for (const m of [...this.delivered.values(), ...this.later]) m.el.remove();
     this.delivered.clear();
   }
 
@@ -111,6 +131,13 @@ export class PoiOverlay {
     const onView = (s: { x: number; y: number } | null) => !!s && s.x >= 0 && s.x <= w && s.y >= 0 && s.y <= h;
     const placed: { m: Mark; x: number; y: number }[] = [];
     let edge: { x: number } | null = null;
+    let tPlace: { x: number; y: number } | null = null;
+    /** Screen position of a place on this side of the horizon and in view, else null. */
+    const visible = (v: THREE.Vector3) => {
+      if (v.dot(this.camN) <= cosHorizon) return null;
+      const s = this.project(this.tmp.copy(v).multiplyScalar(R), cam, w, h);
+      return onView(s) ? s : null;
+    };
 
     // the next stop: always marked; past the horizon the mark sits on the horizon in its direction
     const t = this.target, el = t.el, ti = sim.target;
@@ -137,7 +164,7 @@ export class PoiOverlay {
     const ts = this.project(ground, cam, w, h);
     if (onView(ts)) {
       el.type = 'line' as ObcPoiData['type'];
-      placed.push({ m: t, x: ts!.x, y: ts!.y });
+      tPlace = ts;
     } else {
       // off screen: an arrow at the side of the view that points the way to turn
       const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
@@ -156,27 +183,46 @@ export class PoiOverlay {
         this.setIcon(m.el, 'obi-check-google');
         this.delivered.set(i, m);
       }
-      const cv = cityVector(i);
-      const s = i !== ti && cv.dot(this.camN) > cosHorizon ? this.project(cv.clone().multiplyScalar(R), cam, w, h) : null;
-      if (onView(s)) placed.push({ m, x: s!.x, y: s!.y });
+      const s = i !== ti ? visible(cityVector(i)) : null;
+      if (s) placed.push({ m, ...s });
+      else this.show(m, null);
+    });
+
+    // the stops after the next one, numbered from 2, while they are in view
+    const up = sim.upcoming(UPCOMING);
+    this.later.forEach((m, k) => {
+      const ci = up[k];
+      if (ci === undefined || ci === ti) { this.show(m, null); return; }
+      if (this.laterIdx[k] !== ci) {
+        this.laterIdx[k] = ci;
+        m.el.headerContent = `${k + 2}. ${ci < 0 ? NORTH.n : CITIES[ci].n}`;
+        this.setIcon(m.el, ci < 0 ? 'obi-home' : 'obi-waypoint-next-iec');
+      }
+      const s = visible(cityVector(ci));
+      if (s) placed.push({ m, ...s });
       else this.show(m, null);
     });
 
     // one anchor line for all buttons, just above the highest target
-    let top = Infinity;
-    for (const p of placed) if (Number.isFinite(p.y)) top = Math.min(top, p.y);
+    let top = tPlace ? tPlace.y : Infinity;
+    for (const p of placed) top = Math.min(top, p.y);
     const want = THREE.MathUtils.clamp(Math.min(Number.isFinite(top) ? top - MIN_LINE : h * 0.3, sleighTop - SLEIGH_GAP), BUTTON_ROOM, h * 0.6);
     // ease down, but move up at once so no connector ever has to point upwards
     const anchor = this.anchor < 0 || want < this.anchor ? want : this.anchor + (want - this.anchor) * 0.15;
     if (Math.abs(anchor - this.anchor) > 0.25) {
       this.anchor = anchor;
-      this.wrap.style.height = `${anchor}px`;
+      this.wrap.style.height = this.targetWrap.style.height = `${anchor}px`;
     }
+    const lineTo = (y: number) => Math.max(MIN_Y, y - this.anchor);
     for (const p of placed) {
       p.m.el.x = p.x;
-      // OpenBridge draws a connector shorter than 2 px with a negative height
-      p.m.el.y = Number.isFinite(p.y) ? Math.max(MIN_Y, p.y - this.anchor) : MIN_Y;
+      p.m.el.y = lineTo(p.y);
       this.show(p.m, this.layer);
+    }
+    if (tPlace) {
+      el.x = tPlace.x;
+      el.y = lineTo(tPlace.y);
+      this.show(t, this.targetLayer);
     }
     if (edge) {
       this.edgeWrap.style.height = `${Math.round(h * 0.55)}px`;

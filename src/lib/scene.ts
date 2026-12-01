@@ -65,7 +65,7 @@ export class SkyScene {
   private reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   static readonly SNOW = 900;
 
-  constructor(canvas: HTMLCanvasElement, topCanvas: HTMLCanvasElement, private host: HTMLElement, poiLayers?: [HTMLElement, HTMLElement]) {
+  constructor(canvas: HTMLCanvasElement, topCanvas: HTMLCanvasElement, private host: HTMLElement, poiLayers?: [HTMLElement, HTMLElement, HTMLElement]) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
     this.topRenderer = new THREE.WebGLRenderer({ canvas: topCanvas, antialias: true, alpha: true, premultipliedAlpha: true });
     this.topRenderer.setClearColor(0x000000, 0);

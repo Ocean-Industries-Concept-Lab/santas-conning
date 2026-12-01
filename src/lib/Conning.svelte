@@ -1,6 +1,6 @@
 <script lang="ts">
   import { game, type Theme } from './game.svelte';
-  import { CITIES } from './cities';
+  import { CITIES, NORTH } from './cities';
   import { clamp } from './geo';
   import { BANK_WARN, MAXV } from './sim';
 
@@ -36,6 +36,19 @@
   const pad3 = (x: number) => String(Math.round(x) % 360).padStart(3, '0');
 
   let brillianceOpen = $state(false);
+
+  // keep the next stop and the ones after it in sight in the delivery list
+  // only when the target changes, so the list can still be scrolled by hand
+  let routeList: HTMLUListElement | undefined = $state();
+  const targetName = $derived(ui.target);
+  $effect(() => {
+    targetName;
+    const li = routeList?.querySelector<HTMLElement>('li.next');
+    if (!routeList || !li) return;
+    const top = li.offsetTop - routeList.offsetTop;
+    if (top < routeList.scrollTop || top + li.offsetHeight * 4 > routeList.scrollTop + routeList.clientHeight)
+      routeList.scrollTop = Math.max(0, top - li.offsetHeight);
+  });
   let showConnected = $derived(layout === 'full' || game.peers.length > 0);
 
   function openSky() {
@@ -89,6 +102,10 @@
       <div>
         <div class="stop">{ui.target}</div>
         <div class="sub">{ui.targetSub}</div>
+        <!-- in the split view the 3D view above shows the coming stops; here there is room to list them -->
+        {#if layout === 'full' && ui.upcoming.length}
+          <div class="then"><span>Deretter</span> {ui.upcoming.map(i => (i < 0 ? NORTH.n : CITIES[i].n)).join(' → ')}</div>
+        {/if}
       </div>
       <div class="grid2">
         <obc-instrument-field tag="Avstand" unit="km" value={Math.round(ui.dist)} maxDigits={5} fractionDigits={0}></obc-instrument-field>
@@ -109,10 +126,11 @@
       {#if layout === 'full'}
         <div class="route">
           <div class="sub">Leveringsliste</div>
-          <ul>
+          <ul bind:this={routeList}>
             {#each CITIES as c, i}
-              <li class:done={ui.done[i]} class:next={ui.target === c.n}>
-                <span>{c.n}</span><span>{ui.done[i] ? 'Levert' : ui.target === c.n ? 'Neste' : c.c}</span>
+              {@const later = ui.upcoming.indexOf(i)}
+              <li class:done={ui.done[i]} class:next={ui.target === c.n} class:later={later >= 0}>
+                <span>{c.n}</span><span>{ui.done[i] ? 'Levert' : ui.target === c.n ? 'Neste' : later >= 0 ? `${later + 2}. stopp` : c.c}</span>
               </li>
             {/each}
           </ul>
@@ -253,6 +271,8 @@
   .sub { font-size: 12px; color: var(--element-neutral-color); line-height: 16px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
   .grid2 obc-instrument-field { display: block; }
+  .then { font-size: 12px; line-height: 16px; margin-top: 2px; color: var(--element-active-color); }
+  .then span { color: var(--element-neutral-color); }
   .pos { font-variant-numeric: tabular-nums; font-size: 15px; white-space: nowrap; }
   .tally { display: flex; gap: 16px; font-variant-numeric: tabular-nums; }
   .tally b { display: block; font-size: 22px; font-weight: 570; line-height: 1.1; }
@@ -263,6 +283,8 @@
   .route li span:first-child { color: var(--element-active-color); }
   .route li.done span:first-child { color: var(--element-neutral-color); }
   .route li.next { font-weight: 570; }
+  .route li.next span:first-child::before { content: '▶ '; }
+  .route li.later span:last-child { color: var(--element-active-color); }
   .btnrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 6px; }
   .btnrow obc-button { white-space: nowrap; }
   .btnrow .drop { grid-column: 1 / -1; }

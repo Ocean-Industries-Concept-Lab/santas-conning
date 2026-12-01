@@ -143,6 +143,35 @@ export class Sim {
     return [{ type: 'toast', text: `Første stopp: ${placeOf(this.target).n}` }];
   }
 
+  /**
+   * The stops after the current target, as the game will pick them: each time the nearest city
+   * without a gift, and the North Pole when the sack runs out. A city index, or -1 for the North Pole.
+   */
+  upcoming(n = 3): number[] {
+    const out: number[] = [];
+    const done = [...this.done];
+    let at = this.target, sack = this.sack;
+    if (at < 0 && done.every(Boolean)) return out;
+    while (out.length < n) {
+      if (at >= 0) { done[at] = true; sack--; }
+      else sack = SACK; // refilled at the North Pole
+      let next = -1;
+      if (sack > 0) {
+        const from = vOf(at);
+        let best = Infinity;
+        done.forEach((d, i) => {
+          if (d) return;
+          const km = gcDist(from, CITY_V[i]);
+          if (km < best) { best = km; next = i; }
+        });
+        if (next < 0) break; // every city has its gift
+      }
+      out.push(next);
+      at = next;
+    }
+    return out;
+  }
+
   private pickTarget(skip?: number): SimEvent[] {
     if (this.sack <= 0) { this.target = -1; return []; }
     const open = CITIES.map((_, i) => i).filter(i => !this.done[i] && i !== skip);

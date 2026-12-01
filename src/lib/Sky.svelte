@@ -9,13 +9,14 @@
   let canvas: HTMLCanvasElement;
   let topCanvas: HTMLCanvasElement;
   let poiLayer: HTMLElement;
+  let targetLayer: HTMLElement;
   let edgeLayer: HTMLElement;
   let webglError = $state(false);
 
   onMount(() => {
     let scene: SkyScene | null = null;
     try {
-      scene = new SkyScene(canvas, topCanvas, host, [poiLayer, edgeLayer]);
+      scene = new SkyScene(canvas, topCanvas, host, [poiLayer, targetLayer, edgeLayer]);
       game.attachScene(scene);
     } catch {
       webglError = true;
@@ -45,6 +46,10 @@
   <!-- layers from the bottom: the globe, the OpenBridge POIs as HTML, the sleigh -->
   <div class="pois" aria-hidden="true">
     <obc-poi-layer bind:this={poiLayer} overlapMode="grouping"></obc-poi-layer>
+  </div>
+  <!-- the next stop gets a layer of its own above the others, so it is never grouped or covered -->
+  <div class="pois" aria-hidden="true">
+    <obc-poi-layer bind:this={targetLayer}></obc-poi-layer>
   </div>
   <div class="pois" aria-hidden="true">
     <obc-poi-layer bind:this={edgeLayer}></obc-poi-layer>
