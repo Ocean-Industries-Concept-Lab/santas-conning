@@ -15,6 +15,23 @@ Fly julenissens slede over jorden. Øverst ser du sleden bakfra i 3D. Nederst er
 | A | Rudolf-autopilot av/på |
 | T | Bytt mål |
 
+### Spillkontroller
+
+Xbox- og Nintendo-kontrollere (Switch Pro, Joy-Con-par) virker i nettleseren. Koble til og trykk en knapp. Knappene følger bokstaven som står på dem, så A er A både på Xbox og Nintendo.
+
+| Kontroller | Funksjon |
+| --- | --- |
+| Venstre stikke / styrekors ← → | Retning på reinsdyra |
+| Venstre stikke / styrekors ↑ ↓ | Pådrag |
+| RB/RT (R/ZR) eller høyre stikke opp | Stig |
+| LB/LT (L/ZL) eller høyre stikke ned | Senk |
+| A | Slipp gave |
+| X | Rudolf-autopilot av/på |
+| Y | Bytt mål |
+| Start (+) | Start ferden |
+
+Kontrollere som støtter det, rister litt når en gave slippes.
+
 Kom innenfor den gylne ringen rundt byen og slipp en gave. Sekken har 24 gaver. Når den er tom, flyr du hjem til Nordpolen for påfyll.
 
 ## To skjermer på én PC

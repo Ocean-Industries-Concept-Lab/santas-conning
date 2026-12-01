@@ -58,6 +58,7 @@
   <div class="keyhint ov">
     <kbd>←</kbd><kbd>→</kbd> retning &nbsp;<kbd>↑</kbd><kbd>↓</kbd> pådrag &nbsp;<kbd>W</kbd><kbd>S</kbd> høyde
     &nbsp;<kbd>Mellomrom</kbd> slipp gave &nbsp;<kbd>A</kbd> autopilot &nbsp;<kbd>T</kbd> neste mål
+    {#if game.pad}<br />Kontroller: stikke/styrekors styrer &nbsp;R/L høyde &nbsp;<kbd>A</kbd> gave &nbsp;<kbd>X</kbd> autopilot &nbsp;<kbd>Y</kbd> neste mål{/if}
   </div>
 
   <div class="pad ov">
@@ -90,6 +91,11 @@
           <span><kbd>Mellomrom</kbd></span><span>Slipp gave</span>
           <span><kbd>A</kbd> / <kbd>T</kbd></span><span>Rudolf-autopilot / bytt mål</span>
         </div>
+        <p class="padinfo">
+          {#if game.pad}<b>{game.pad === 'nintendo' ? 'Nintendo' : game.pad === 'xbox' ? 'Xbox' : 'Spill'}-kontroller tilkoblet.</b>{:else}Har du en Xbox- eller Nintendo-kontroller? Koble den til og trykk en knapp.{/if}
+          Venstre stikke eller styrekors: retning og pådrag. RB/RT (R/ZR) stiger, LB/LT (L/ZL) senker.
+          <kbd>A</kbd> slipp gave, <kbd>X</kbd> autopilot, <kbd>Y</kbd> neste mål.
+        </p>
         <p class="split">Har du to skjermer? Velg <b>Del på to vinduer</b>, så får conningen sitt eget vindu som du kan dra over på den andre skjermen. Du kan styre fra begge.</p>
         <obc-button variant="raised" onclick={() => { game.action('start'); canvas.focus(); }}>Start ferden</obc-button>
       </div>

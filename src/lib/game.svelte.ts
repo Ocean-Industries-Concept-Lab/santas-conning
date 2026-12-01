@@ -1,6 +1,7 @@
 import { fmtPos } from './geo';
 import { HIT_KM, mergeInputs, noInput, Sim, type Action, type Input, type SimEvent, type Snapshot } from './sim';
 import type { SkyScene } from './scene';
+import { Gamepads, PAD_NAME, padKind, type PadKind } from './gamepad';
 
 /** Which part of the app this window shows. */
 export type View = 'combined' | 'utsikt' | 'conning';
@@ -52,10 +53,15 @@ class Game {
   toastText = $state('');
   toastOn = $state(false);
   ui = $state<Ui>(this.makeUi());
+  /** Kind of the first connected game controller, or null when none is connected. */
+  pad = $state<PadKind | null>(null);
 
   private ch: BroadcastChannel | null = null;
   private scene: SkyScene | null = null;
   private localKeys = noInput();
+  private padKeys = noInput();
+  private gamepads = new Gamepads();
+  private padList: Gamepad[] = [];
   private remote = new Map<string, { inp: Input; at: number }>();
   private peerSeen = new Map<string, { view: View; at: number }>();
   private release: (() => void) | null = null;
@@ -88,6 +94,10 @@ class Game {
     addEventListener('keydown', e => this.onKey(e, true));
     addEventListener('keyup', e => this.onKey(e, false));
     addEventListener('blur', () => { this.localKeys = noInput(); this.sendInput(); });
+    addEventListener('gamepadconnected', e => {
+      this.handle([{ type: 'toast', text: `${PAD_NAME[padKind(e.gamepad.id)]}-kontroller tilkoblet` }]);
+    });
+    addEventListener('gamepaddisconnected', () => this.handle([{ type: 'toast', text: 'Kontroller koblet fra' }]));
     this.contend();
     requestAnimationFrame(t => { this.last = t; this.frame(t); });
   }
@@ -225,7 +235,26 @@ class Game {
   }
 
   private sendInput() {
-    if (this.role !== 'leader') this.post({ t: 'input', from: this.id, inp: { ...this.localKeys } });
+    if (this.role !== 'leader') this.post({ t: 'input', from: this.id, inp: this.myInput() });
+  }
+
+  /** Keyboard, touch and game controllers in this window together. */
+  private myInput(): Input {
+    return mergeInputs([this.localKeys, this.padKeys]);
+  }
+
+  private pollPads() {
+    const { inp, actions, pads } = this.gamepads.poll();
+    this.padList = pads;
+    const kind = pads.length ? padKind(pads[0].id) : null;
+    if (kind !== this.pad) this.pad = kind;
+    const moved = (Object.keys(inp) as (keyof Input)[]).some(k => inp[k] !== this.padKeys[k]);
+    if (!this.sim.started) {
+      if (actions.length || Object.values(inp).some(Boolean)) this.action('start');
+    } else {
+      for (const a of actions) if (a !== 'start') this.action(a);
+    }
+    if (moved) { this.padKeys = inp; this.sendInput(); }
   }
 
   private emit(ev: SimEvent[]) {
@@ -236,6 +265,7 @@ class Game {
 
   private handle(ev: SimEvent[]) {
     for (const e of ev) {
+      if (e.type === 'gift') this.gamepads.rumble(this.padList);
       if (e.type === 'toast') {
         this.toastText = e.text;
         this.toastOn = true;
@@ -250,10 +280,11 @@ class Game {
   private frame(now: number) {
     const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
     this.last = now;
+    this.pollPads();
     if (this.role === 'leader') {
       const t = performance.now();
       for (const [id, r] of this.remote) if (t - r.at > 2500) this.remote.delete(id);
-      const inp = mergeInputs([this.localKeys, ...[...this.remote.values()].map(r => r.inp)]);
+      const inp = mergeInputs([this.myInput(), ...[...this.remote.values()].map(r => r.inp)]);
       this.emit(this.sim.step(dt, inp, true));
       this.sendAcc += dt;
       if (this.sendAcc > 0.033 && this.peerSeen.size) {
