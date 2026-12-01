@@ -74,11 +74,31 @@ Tegningene i `art/santa-sleigh/` (topp, side, front og akter) blir til OpenBridg
 
 ### Jordkartet
 
-`public/tex/earth.jpg` (snødekt natt-jord) og `public/tex/lights.jpg` (bylys) er laget fra Natural Earth-data via [world-atlas](https://github.com/topojson/world-atlas) med skriptene i `scripts/earth-texture/`:
+Jorda bruker bilder fra NASA (fritt til bruk):
+
+- **Blue Marble Next Generation, desember 2004**, med topografi og havbunn. Ekte satellittbilder med snødekket slik det var i desember. Polhavet vises som åpent vann i originalen, så skriptet legger på havis i Arktis og Hudsonbukta.
+- **GEBCO-høydedata** blir til et normalkart, slik at fjell og daler fanger månelyset (høydene er overdrevet for at relieffet skal synes fra lufta).
+- **Black Marble 2016** gir bylysene.
+
+| Fil | Innhold |
+| --- | --- |
+| `public/tex/earth-8k.jpg`, `earth.jpg` | Farger, 8192 og 4096 piksler bred |
+| `public/tex/normal.jpg` | Relieff (normalkart) |
+| `public/tex/rough.jpg` | Glatt vann, så månen speiler seg i havet |
+| `public/tex/lights-8k.jpg`, `lights.jpg` | Bylys |
+
+8k-versjonene lastes bare på maskiner med stort grafikkort (`maxTextureSize` ≥ 16384) og ikke på berøringsskjermer.
+
+Last ned kildefilene fra `assets.science.nasa.gov` og kjør skriptet:
 
 ```sh
-cd scripts/earth-texture
-npm install --no-save world-atlas@2 topojson-client@3
-node tojson.mjs          # land-50m → land.json
-python3 tex.py           # krever numpy og Pillow
+A=https://assets.science.nasa.gov/content/dam/science/esd/eo/images
+mkdir -p /tmp/nasa && cd /tmp/nasa
+curl -LO $A/bmng/bmng-topography-bathymetry/december/world.topo.bathy.200412.3x21600x10800.jpg
+curl -LO $A/bmng/topography/gebco_08_rev_elev_21600x10800.jpg
+curl -LO $A/imagerecords/144000/144898/BlackMarble_2016_3km.jpg
+cd -
+python3 scripts/earth-texture/nasa.py /tmp/nasa   # krever numpy og Pillow
 ```
+
+Det gamle, tegnede jordkartet laget fra Natural Earth (`tex.py`) ligger fortsatt i `scripts/earth-texture/`.

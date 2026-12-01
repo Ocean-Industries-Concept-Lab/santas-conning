@@ -92,17 +92,23 @@ export class SkyScene {
   private buildEarth() {
     const loader = new THREE.TextureLoader();
     const aniso = this.renderer.capabilities.getMaxAnisotropy();
-    const tex = (url: string) => {
+    const tex = (url: string, color = true) => {
       const t = loader.load(base + url);
       t.anisotropy = aniso;
-      t.colorSpace = THREE.SRGBColorSpace;
+      if (color) t.colorSpace = THREE.SRGBColorSpace;
       return t;
     };
+    // NASA Blue Marble (December, with snow) – the 8k version only where the GPU and memory allow it.
+    const gl = this.renderer.capabilities;
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const big = gl.maxTextureSize >= 16384 && !coarse;
     const earth = new THREE.Mesh(
-      new THREE.SphereGeometry(R, 256, 128),
+      new THREE.SphereGeometry(R, 384, 192),
       new THREE.MeshStandardMaterial({
-        map: tex('tex/earth.jpg'), emissiveMap: tex('tex/lights.jpg'),
-        emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 0.95, metalness: 0
+        map: tex(big ? 'tex/earth-8k.jpg' : 'tex/earth.jpg'),
+        normalMap: tex('tex/normal.jpg', false), normalScale: new THREE.Vector2(1.4, 1.4),
+        roughnessMap: tex('tex/rough.jpg', false), roughness: 1, metalness: 0,
+        emissiveMap: tex(big ? 'tex/lights-8k.jpg' : 'tex/lights.jpg'), emissive: 0xffffff, emissiveIntensity: 1.5
       })
     );
     this.scene.add(earth);
