@@ -20,8 +20,7 @@ import '@oicl/openbridge-webcomponents/dist/components/topbar-message-item/topba
 import '@oicl/openbridge-webcomponents/dist/components/scrollbar/scrollbar.js';
 import '@oicl/openbridge-webcomponents/dist/navigation-instruments/compass/compass.js';
 import '@oicl/openbridge-webcomponents/dist/navigation-instruments/speed-gauge/speed-gauge.js';
-import '@oicl/openbridge-webcomponents/dist/navigation-instruments/pitch/pitch.js';
-import '@oicl/openbridge-webcomponents/dist/navigation-instruments/roll/roll.js';
+import '@oicl/openbridge-webcomponents/dist/navigation-instruments/attitude/attitude.js';
 import '@oicl/openbridge-webcomponents/dist/navigation-instruments/azimuth-thruster/azimuth-thruster.js';
 import '@oicl/openbridge-webcomponents/dist/navigation-instruments/azimuth-thruster-labeled/azimuth-thruster-labeled.js';
 import '@oicl/openbridge-webcomponents/dist/navigation-instruments/instrument-field/instrument-field.js';

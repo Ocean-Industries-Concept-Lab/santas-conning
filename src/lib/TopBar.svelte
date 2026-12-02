@@ -184,7 +184,7 @@
     right: 4px;
   }
   /* as in the vue demo: on a narrow screen the line gives way and the menu hangs from the bell */
-  @media (max-width: 800px) {
+  @media (max-width: 960px) {
     .line { display: none; }
     .alert-menu {
       position-anchor: --alert-button;

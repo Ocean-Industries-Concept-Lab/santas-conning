@@ -1,6 +1,6 @@
 # Santa's conning
 
-Fly Santa's sleigh over the Earth. At the top you see the sleigh from behind in 3D. Below is a Santa conning built with the [OpenBridge components](https://github.com/Ocean-Industries-Concept-Lab/openbridge-webcomponents): compass, speed, pitch and roll, and the reindeer team shown as azimuth thrusters.
+Fly Santa's sleigh over the Earth. At the top you see the sleigh from behind in 3D. Below is a Santa conning built with the [OpenBridge components](https://github.com/Ocean-Industries-Concept-Lab/openbridge-webcomponents): compass, speed, an attitude indicator for pitch and roll, and the reindeer team shown as azimuth thrusters.
 
 **Play:** https://ocean-industries-concept-lab.github.io/santas-conning/
 
@@ -64,7 +64,7 @@ Food and waste affect how the sleigh flies:
 
 - A reindeer with less than 15 % food in its stomach pulls less, and with an empty stomach only a fifth. That means lower speed, and the thrusters in the conning show the reduced thrust.
 - Waste makes the sleigh heavier. With every bladder full, the sleigh loses a fifth of its top speed and climbs more slowly.
-- More waste on one side gives a list (0.8° per litre), and more waste forward or aft gives trim (0.6° per litre). It shows in the roll and pitch indicators.
+- More waste on one side gives a list (0.8° per litre), and more waste forward or aft gives trim (0.6° per litre). It shows on the attitude indicator.
 
 The windows must be in the same browser on the same machine. They talk through `BroadcastChannel`. One window owns the simulation at a time (decided with a Web Lock) and sends the state about 30 times a second. The others compute on between updates, so the motion stays smooth. If you close or hide the window that owns the simulation, another one takes over.
 
@@ -96,7 +96,7 @@ Pushes to `main` are built and published to GitHub Pages by `.github/workflows/d
 
 ### The sleigh icons
 
-The drawings in `art/santa-sleigh/` (top, side, front and aft) become OpenBridge vessel images with `npm run vessels`, which runs automatically before a build. The script makes one SVG per view and palette in `public/vessels/`. The compass uses the top view (`vesselImageSrc`), pitch uses the side view (`vesselImageSideSrc`), and roll uses the aft view (`vesselImageForeSrc`).
+The drawings in `art/santa-sleigh/` (top, side, front and aft) become OpenBridge vessel images with `npm run vessels`, which runs automatically before a build. The script makes one SVG per view and palette in `public/vessels/`. The compass uses the top view (`vesselImageSrc`). The pitch and roll now share one OpenBridge attitude indicator (`obc-attitude`, from the `next` release of the components), which draws its own symbol, so the side and aft views are not used at the moment.
 
 ### The Earth map
 

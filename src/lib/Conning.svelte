@@ -4,7 +4,7 @@
   import { clamp, fmtTime } from './geo';
   import Finish from './Finish.svelte';
   import TopBar, { type BarAlert } from './TopBar.svelte';
-  import { BANK_WARN, MAXV, STOMACH_KG, WASTE_L } from './sim';
+  import { MAXV, STOMACH_KG, WASTE_L } from './sim';
 
   let { layout }: { layout: 'half' | 'full' } = $props();
 
@@ -15,7 +15,7 @@
     dusk: `${base}vessels/santa-sleigh-${view}-dusk.svg`,
     night: `${base}vessels/santa-sleigh-${view}-night.svg`
   });
-  const topImg = vessel('top'), sideImg = vessel('side'), aftImg = vessel('aft');
+  const topImg = vessel('top');
 
   const ui = $derived(game.ui);
   const deerNames = ['Dasher · Dancer', 'Prancer · Vixen', 'Comet · Cupid', 'Donner · Blitzen'];
@@ -173,18 +173,11 @@
         </div>
       </div>
 
-      <div class="card pitch">
-        <h2>Pitch <span>{ui.pitch >= 0 ? 'Up' : 'Down'} {Math.abs(ui.pitch).toFixed(0)}°</span></h2>
+      <div class="card attitude">
+        <h2>Attitude <span>{ui.pitch >= 0 ? 'Up' : 'Down'} {Math.abs(ui.pitch).toFixed(0)}° · {Math.abs(ui.roll) < 0.5 ? '' : ui.roll > 0 ? 'Starboard ' : 'Port '}{Math.abs(ui.roll).toFixed(0)}°</span></h2>
         <div class="inst">
-          <!-- OpenBridge draws positive pitch clockwise (bow down for a bow-right side view), so nose-up is negative -->
-          <obc-pitch pitch={-ui.pitch} vesselImageSideSrc={sideImg} label="Pitch" unit="DEG" fractionDigits={0} maxPitchAdvice={15}></obc-pitch>
-        </div>
-      </div>
-
-      <div class="card roll">
-        <h2>Roll <span>{Math.abs(ui.roll) < 0.5 ? '' : ui.roll > 0 ? 'Starboard ' : 'Port '}{Math.abs(ui.roll).toFixed(0)}°</span></h2>
-        <div class="inst">
-          <obc-roll roll={ui.roll} vesselImageForeSrc={aftImg} label="Roll" unit="DEG" fractionDigits={0} maxRollAdvice={BANK_WARN} triggerRollAdvice={Math.abs(ui.roll) > BANK_WARN}></obc-roll>
+          <!-- pitch positive nose up, roll positive starboard down: the same signs as the sim -->
+          <obc-attitude pitch={ui.pitch} roll={ui.roll}></obc-attitude>
         </div>
       </div>
 
@@ -228,22 +221,22 @@
 
   .panels {
     display: grid; gap: 8px; padding: 8px; height: 100%;
-    grid-template-columns: minmax(230px, 0.95fr) minmax(220px, 1.1fr) minmax(160px, 0.75fr) minmax(150px, 0.65fr) minmax(320px, 1.8fr);
+    grid-template-columns: minmax(260px, 0.95fr) minmax(220px, 1.1fr) minmax(160px, 0.75fr) minmax(190px, 0.8fr) minmax(320px, 1.6fr);
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      'nav compass speed pitch team'
-      'nav compass speed roll  team';
+      'nav compass speed attitude team'
+      'nav compass speed attitude team';
   }
   .scroll { min-height: 0; }
   .nav { grid-area: nav; } .compass { grid-area: compass; } .speed { grid-area: speed; }
-  .pitch { grid-area: pitch; } .roll { grid-area: roll; } .team { grid-area: team; }
+  .attitude { grid-area: attitude; } .team { grid-area: team; }
 
   /* A window of its own: big instruments, a delivery list and room for the whole team */
   .full .panels {
     grid-template-columns: minmax(280px, 0.9fr) repeat(4, minmax(0, 1fr));
     grid-template-areas:
-      'nav compass compass speed pitch'
-      'nav team    team    team  roll';
+      'nav compass compass speed attitude'
+      'nav team    team    team  attitude';
   }
 
   .card {
@@ -300,7 +293,7 @@
   @media (max-width: 1100px) {
     .panels, .full .panels {
       grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: auto; align-content: start;
-      grid-template-areas: 'nav compass' 'speed speed' 'pitch roll' 'team team';
+      grid-template-areas: 'nav compass' 'speed attitude' 'team team';
     }
     .panels { height: auto; }
     .card { min-height: auto; }
@@ -312,6 +305,6 @@
     .deer.lead, .full .deer.lead { grid-row: auto; grid-column: 1 / -1; }
   }
   @media (max-width: 600px) {
-    .panels, .full .panels { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'nav' 'compass' 'speed' 'pitch' 'roll' 'team'; }
+    .panels, .full .panels { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'nav' 'compass' 'speed' 'attitude' 'team'; }
   }
 </style>

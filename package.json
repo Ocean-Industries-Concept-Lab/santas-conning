@@ -21,7 +21,7 @@
     "vite": "^6.4.6"
   },
   "dependencies": {
-    "@oicl/openbridge-webcomponents": "^2.1.1",
+    "@oicl/openbridge-webcomponents": "2.2.0-next.25",
     "three": "^0.160.0"
   }
 }
