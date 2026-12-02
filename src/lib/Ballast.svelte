@@ -1,6 +1,6 @@
 <script lang="ts">
   import { game, type Theme } from './game.svelte';
-  import { burnRate, DEER, FLUSH_V, STOMACH_KG, WASTE_L, wasteRate } from './sim';
+  import { burnRate, DEER, FLUSH_V, STOMACH_KG, WASTE_L, wasteEffect, wasteRate } from './sim';
 
   const ui = $derived(game.ui);
   const LOW_FOOD = 0.2, FULL_WASTE = 0.85;
@@ -14,12 +14,12 @@
   const flying = $derived(ui.started);
   const deer = $derived(DEER.map((n, i) => {
     const food = ui.food[i] ?? 0, waste = ui.waste[i] ?? 0;
-    const burn = flying ? burnRate(i, ui.thrust) : 0;
-    const fill = flying && food > 0 ? wasteRate(i, ui.thrust) : 0;
+    const burn = flying && food > 0.01 ? burnRate(i, ui.thrust) : 0; // an empty stomach has nothing left to burn
+    const fill = burn > 0 ? wasteRate(i, ui.thrust) : 0;
     const fedHome = ui.home && ui.v < FLUSH_V * 2;
     const draining = ui.flushing || fedHome;
     return {
-      n, i, food, waste, burn, fill,
+      n, i, food, waste, burn, fill, power: ui.power[i] ?? 1,
       foodTrend: fedHome && food < STOMACH_KG ? 'rising' : burn > 0.03 ? 'fast-falling' : burn > 0 && food > 0 ? 'falling' : 'stable',
       wasteTrend: draining ? (waste > 0 ? 'fast-falling' : 'stable') : fill > 0.009 ? 'fast-rising' : fill > 0 ? 'rising' : 'stable',
       hungry: food / STOMACH_KG < LOW_FOOD, full: waste / WASTE_L > FULL_WASTE
@@ -37,11 +37,9 @@
   const firstHungry = $derived(deer.map(d => ({ d, s: until(d.food, d.burn) })).filter(x => x.s !== null).sort((a, b) => a.s! - b.s!)[0]);
   const firstFull = $derived(deer.map(d => ({ d, s: until(WASTE_L - d.waste, d.fill) })).filter(x => x.s !== null).sort((a, b) => a.s! - b.s!)[0]);
   // balance of the waste in the team: port minus starboard (list) and the front pairs minus the rear pairs (trim)
-  const port = $derived([1, 3, 5, 7].reduce((a, i) => a + deer[i].waste, 0));
-  const stbd = $derived([2, 4, 6, 8].reduce((a, i) => a + deer[i].waste, 0));
-  const fwd = $derived([0, 1, 2, 3, 4].reduce((a, i) => a + deer[i].waste, 0) - deer[0].waste / 2);
-  const aft = $derived([5, 6, 7, 8].reduce((a, i) => a + deer[i].waste, 0) + deer[0].waste / 2);
-  const list = $derived(port - stbd), trim = $derived(fwd - aft);
+  const we = $derived(wasteEffect(ui.waste));
+  const list = $derived(we.list), trim = $derived(we.trim);
+  const deg = (x: number) => `${Math.abs(x).toFixed(1).replace('.', ',')}°`;
 
   const alerts = $derived.by(() => {
     const a: { t: 'warning' | 'caution' | 'notification'; m: string }[] = [];
@@ -68,7 +66,7 @@
 
 {#snippet deerCard(d: (typeof deer)[number], side: string)}
   <div class="deer" class:lead={d.i === 0} class:alarm={d.hungry || d.full}>
-    <div class="name"><b>{d.n}</b><span>{side}</span></div>
+    <div class="name"><b>{d.n}</b><span class:weak={d.power < 0.995}>{d.power < 0.995 ? `Trekker ${Math.round(d.power * 100)} %` : side}</span></div>
     <div class="tanks">
       <div class="tank">
         <obc-automation-tank
@@ -151,9 +149,10 @@
       <dl>
         <dt>Forbruk nå</dt><dd>{fmt1(burnTotal * 60)} kg/min</dd>
         <dt>Pådrag</dt><dd>{Math.round(ui.thrust)} %</dd>
+        <dt>Trekkraft</dt><dd class:weak={ui.teamPower < 0.995}>{Math.round(ui.teamPower * 100)} %</dd>
         <dt>Første tomme mage</dt><dd>{firstHungry ? `${firstHungry.d.n} om ${fmtMin(firstHungry.s)}` : '–'}</dd>
       </dl>
-      <p class="hint">Reinsdyra spiser lav og fyller magen på Nordpolen når de er hjemme for påfyll av gaver.</p>
+      <p class="hint">Et reinsdyr med lite mat trekker svakere, og med tom mage bare en femtedel. De spiser lav og fyller magen på Nordpolen når de er hjemme for påfyll av gaver.</p>
     </div>
 
     <div class="card waste">
@@ -162,8 +161,9 @@
       <div class="meter water"><i style="width: {(wasteTotal / wasteMax) * 100}%"></i></div>
       <dl>
         <dt>Første fulle blære</dt><dd>{firstFull ? `${firstFull.d.n} om ${fmtMin(firstFull.s)}` : '–'}</dd>
-        <dt>Slagside</dt><dd>{Math.abs(list) < 0.05 ? 'Ingen' : `${list > 0 ? 'Babord' : 'Styrbord'} +${fmt1(Math.abs(list))} l`}</dd>
-        <dt>Trim</dt><dd>{Math.abs(trim) < 0.05 ? 'Ingen' : `${trim > 0 ? 'Forover' : 'Akterover'} +${fmt1(Math.abs(trim))} l`}</dd>
+        <dt>Fartstap</dt><dd class:weak={ui.speedLoss >= 0.005}>{Math.round(ui.speedLoss * 100)} %</dd>
+        <dt>Slagside</dt><dd>{Math.abs(list) < 0.05 ? 'Ingen' : `${list > 0 ? 'Babord' : 'Styrbord'} ${deg(ui.heel)} (+${fmt1(Math.abs(list))} l)`}</dd>
+        <dt>Trim</dt><dd>{Math.abs(trim) < 0.05 ? 'Ingen' : `${trim > 0 ? 'Forover' : 'Akterover'} ${deg(ui.trimDeg)} (+${fmt1(Math.abs(trim))} l)`}</dd>
       </dl>
       <div class="btns">
         <obc-button variant={ui.flushing ? 'raised' : 'normal'} onclick={() => game.action('flush')}>
@@ -171,6 +171,7 @@
         </obc-button>
       </div>
       <p class="hint">
+        Waste gjør sleden tyngre: lavere toppfart og saktere stigning, og skjev waste gir slagside og trim.
         {#if ui.v > FLUSH_V}Senk farten under {FLUSH_V} km/s for å tømme waste (nå {Math.round(ui.v)} km/s).{:else}Farten er lav nok til å tømme waste. Tast <kbd>P</kbd>.{/if}
       </p>
     </div>
@@ -254,6 +255,12 @@
   dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
   .btns { display: flex; gap: 8px; margin-top: 4px; }
   .btns obc-button { flex: 1; }
+  /* weakened pull and lost speed: a caution chip, readable in every palette */
+  .weak {
+    color: var(--element-active-color) !important; font-weight: 570; border-radius: 4px; padding: 0 6px;
+    background: var(--alert-caution-container-background-color); border: 1px solid var(--alert-caution-container-border-color);
+  }
+  dd.weak { justify-self: end; }
   .hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--element-neutral-color); }
 
   @media (max-width: 1100px) {

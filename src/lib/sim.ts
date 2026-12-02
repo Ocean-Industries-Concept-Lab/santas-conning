@@ -46,6 +46,33 @@ const FEED_RATE = 1.5, FLUSH_RATE = 0.6;   // kg/s at the North Pole, l/s when e
 export const burnRate = (i: number, thrust: number) => (BURN_IDLE + BURN_FULL * (thrust / 100) * PULL[i]) * APPETITE[i];
 export const wasteRate = (i: number, thrust: number) => burnRate(i, thrust) * WASTE_PER_KG * KIDNEY[i];
 
+/** How hard a deer can pull (0–1): full strength until the last 15 % of the stomach, then weaker,
+ *  and only a fifth with an empty stomach (enough to limp home to the North Pole). */
+export const EMPTY_POWER = 0.2;
+export const deerPower = (food: number) =>
+  food <= 0.01 ? EMPTY_POWER : Math.min(1, EMPTY_POWER + ((1 - EMPTY_POWER) * food) / (STOMACH_KG * 0.15));
+/** The team's pull (0–1), each deer weighted by its share of the work. */
+export const teamPower = (food: number[]) =>
+  food.reduce((a, f, i) => a + PULL[i] * deerPower(f), 0) / PULL.reduce((a, p) => a + p, 0);
+
+/** What the waste does to the sleigh: every bladder full costs a fifth of the top speed and two fifths
+ *  of the climb rate, and waste on one side or one end heels or trims the sleigh. */
+export const SPEED_LOSS = 0.2, CLIMB_LOSS = 0.4;
+export const HEEL_PER_L = 0.8, TRIM_PER_L = 0.6; // degrees per litre more on one side / one end
+const PORT = [1, 3, 5, 7], STBD = [2, 4, 6, 8];
+export function wasteEffect(waste: number[]) {
+  const load = waste.reduce((a, w) => a + w, 0) / (WASTE_L * DEER.length);
+  const list = PORT.reduce((a, i) => a + waste[i], 0) - STBD.reduce((a, i) => a + waste[i], 0); // + = port heavier
+  // Rudolf sits on the middle; half of him counts forward, half aft
+  const trim = [1, 2, 3, 4].reduce((a, i) => a + waste[i], 0) - [5, 6, 7, 8].reduce((a, i) => a + waste[i], 0); // + = bow heavier
+  return {
+    load, list, trim,
+    speed: 1 - SPEED_LOSS * load, climb: 1 - CLIMB_LOSS * load,
+    heel: -list * HEEL_PER_L,  // deg, + = starboard down
+    trimDeg: -trim * TRIM_PER_L // deg, + = nose up
+  };
+}
+
 export type SimEvent =
   | { type: 'toast'; text: string }
   | { type: 'gift'; p: number[]; f: number[]; alt: number; v: number; color: number };
@@ -120,7 +147,9 @@ export class Sim {
       if (inp.thrDown) this.thrustCmd = clamp(this.thrustCmd - 45 * dt, 0, 100);
     }
     // climb/sink: W/S command a vertical rate; the sleigh pitches nose up/down with it
-    const climbCmd = this.started ? (inp.climb ? 30 : 0) - (inp.sink ? 30 : 0) : 0;
+    const we = wasteEffect(this.waste);
+    // a heavy team climbs slower; sinking is as quick as ever
+    const climbCmd = this.started ? (inp.climb ? 30 * we.climb : 0) - (inp.sink ? 30 : 0) : 0;
     this.climb += (climbCmd - this.climb) * Math.min(1, dt * 3);
     this.alt = clamp(this.alt + this.climb * dt, MIN_ALT, MAX_ALT);
     if ((this.alt <= MIN_ALT && this.climb < 0) || (this.alt >= MAX_ALT && this.climb > 0)) this.climb *= 0.5;
@@ -131,13 +160,13 @@ export class Sim {
     else this.rudCmd = 0;
     this.rud += clamp(this.rudCmd - this.rud, -90 * dt, 90 * dt);
     this.thrust += clamp(this.thrustCmd - this.thrust, -40 * dt, 40 * dt);
-    const vT = this.started ? (this.thrust / 100) * MAXV : 0;
+    const vT = this.started ? (this.thrust / 100) * MAXV * teamPower(this.food) * we.speed : 0;
     this.v += (vT - this.v) * Math.min(1, dt * 0.8);
     this.rot = (this.rud / 35) * rotMax(this.v); // deg/s
 
     const sway = this.started ? Math.sin(this.t * 1.7) * (0.5 + this.thrust / 100) : 0;
-    this.pitch = (this.climb / 30) * 14 + sway;                                        // + = nose up
-    this.roll = (this.rud / 35) * MAX_ROLL + (this.started ? Math.sin(this.t * 1.3) * 0.8 : 0); // + = starboard down
+    this.pitch = (this.climb / 30) * 14 + sway + we.trimDeg;                           // + = nose up
+    this.roll = (this.rud / 35) * MAX_ROLL + (this.started ? Math.sin(this.t * 1.3) * 0.8 : 0) + we.heel; // + = starboard down
 
     // integrate on the sphere
     this.f.applyAxisAngle(this.p, -this.rot * D2R * dt);

@@ -1,5 +1,5 @@
 import { fmtPos } from './geo';
-import { HIT_KM, mergeInputs, noInput, Sim, type Action, type Input, type SimEvent, type Snapshot } from './sim';
+import { deerPower, HIT_KM, mergeInputs, teamPower, wasteEffect, noInput, Sim, type Action, type Input, type SimEvent, type Snapshot } from './sim';
 import type { SkyScene } from './scene';
 import { Gamepads, PAD_NAME, padKind, type PadKind } from './gamepad';
 
@@ -31,6 +31,10 @@ export interface Ui {
   time: number; finished: boolean;
   /** Per deer: lichen in the stomach (kg) and waste in the bladder (l). */
   food: number[]; waste: number[]; flushing: boolean;
+  /** How hard each deer can pull (0–1), and the team together. */
+  power: number[]; teamPower: number;
+  /** Top speed lost to the waste (0–1), and the heel and trim it gives (deg). */
+  speedLoss: number; heel: number; trimDeg: number;
 }
 
 const CHANNEL = 'santas-conning';
@@ -307,7 +311,7 @@ class Game {
   }
 
   private makeUi(): Ui {
-    const s = this.sim, d = s.derived();
+    const s = this.sim, d = s.derived(), we = wasteEffect(s.waste);
     return {
       started: s.started, auto: s.auto,
       hdg: d.hdg, brg: d.brg, rot: s.rot, v: s.v, alt: s.alt,
@@ -320,7 +324,9 @@ class Game {
       sack: s.sack, delivered: s.delivered, missed: s.missed, done: [...s.done],
       upcoming: s.upcoming(3),
       time: s.time, finished: s.finished,
-      food: [...s.food], waste: [...s.waste], flushing: s.flushing
+      food: [...s.food], waste: [...s.waste], flushing: s.flushing,
+      power: s.food.map(deerPower), teamPower: teamPower(s.food),
+      speedLoss: 1 - we.speed, heel: we.heel, trimDeg: we.trimDeg
     };
   }
 }

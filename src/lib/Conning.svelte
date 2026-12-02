@@ -22,7 +22,9 @@
   const pairs = $derived(deerNames.map((n, i) => {
     const k = 1 - i * 0.15;
     const angle = ui.rud * k;
-    return { n, angle, angleSetpoint: ui.rudCmd * k, thrust: clamp(ui.thrust * (0.97 + 0.03 * Math.sin(ui.t * 0.7 + i + 1)), 0, 100) };
+    // a hungry pair pulls less of what is asked of it
+    const power = ((ui.power[2 * i + 1] ?? 1) + (ui.power[2 * i + 2] ?? 1)) / 2;
+    return { n, angle, angleSetpoint: ui.rudCmd * k, thrust: clamp(ui.thrust * power * (0.97 + 0.03 * Math.sin(ui.t * 0.7 + i + 1)), 0, 100) };
   }));
   const alerts = $derived.by(() => {
     const a: { t: 'warning' | 'caution' | 'notification'; m: string }[] = [];
@@ -216,7 +218,7 @@
             size="large"
             angle={ui.rud}
             angleSetpoint={ui.rudCmd}
-            thrust={ui.thrust}
+            thrust={ui.thrust * (ui.power[0] ?? 1)}
             thrustSetpoint={ui.thrustCmd}
             singleDirection={true}
           ></obc-azimuth-thruster-labeled>

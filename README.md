@@ -54,7 +54,13 @@ Trykk **Ballast og energi** i conningen, eller åpn `…/santas-conning/#ballast
 - **Mage**: lav i magen (kg, maks 12). Reinsdyra bruker mat etter hvor hardt de drar, så mer pådrag tømmer magen fortere.
 - **Waste**: waste i blæra (l, maks 3). Fylles opp etter hvert som maten fordøyes.
 
-Til høyre står energi og ballast for hele spannet: forbruk nå, hvem som først går tom for mat eller får full blære, og slagside og trim fra wasten. Reinsdyra fyller magen og tømmer blæra på Nordpolen når de er hjemme for påfyll av gaver. Underveis kan du tømme waste med **Tøm waste** (tast <kbd>P</kbd>) når farten er under 20 km/s. Lite mat eller full blære gir varsel både her og i conningen. Foreløpig påvirker ikke mat og waste hvordan sleden flyr.
+Til høyre står energi og ballast for hele spannet: forbruk nå, hvem som først går tom for mat eller får full blære, og slagside og trim fra wasten. Reinsdyra fyller magen og tømmer blæra på Nordpolen når de er hjemme for påfyll av gaver. Underveis kan du tømme waste med **Tøm waste** (tast <kbd>P</kbd>) når farten er under 20 km/s. Lite mat eller full blære gir varsel både her og i conningen.
+
+Mat og waste påvirker hvordan sleden flyr:
+
+- Et reinsdyr med under 15 % mat i magen trekker svakere, og med tom mage bare en femtedel. Det gir lavere fart, og thrusterne i conningen viser det reduserte pådraget.
+- Waste gjør sleden tyngre. Er alle blærene fulle, mister sleden en femtedel av toppfarten og stiger saktere.
+- Mer waste på den ene siden gir slagside (0,8° per liter), og mer waste foran eller bak gir trim (0,6° per liter). Det synes i rull- og stampmåleren.
 
 Vinduene må være i samme nettleser på samme maskin. De snakker sammen via `BroadcastChannel`. Ett vindu eier simuleringen om gangen (avgjort med en Web Lock) og sender tilstanden ca. 30 ganger i sekundet. De andre regner videre mellom oppdateringene, slik at bevegelsen blir jevn. Lukker du vinduet som eier simuleringen, eller skjuler det, tar det andre over.
 
