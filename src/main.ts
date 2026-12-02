@@ -20,6 +20,7 @@ import '@oicl/openbridge-webcomponents/dist/navigation-instruments/roll/roll.js'
 import '@oicl/openbridge-webcomponents/dist/navigation-instruments/azimuth-thruster/azimuth-thruster.js';
 import '@oicl/openbridge-webcomponents/dist/navigation-instruments/azimuth-thruster-labeled/azimuth-thruster-labeled.js';
 import '@oicl/openbridge-webcomponents/dist/navigation-instruments/instrument-field/instrument-field.js';
+import '@oicl/openbridge-webcomponents/dist/automation/automation-tank/automation-tank.js';
 import '@oicl/openbridge-webcomponents/dist/icons/icon-arrow-up-google.js';
 import '@oicl/openbridge-webcomponents/dist/icons/icon-arrow-down-google.js';
 import '@oicl/openbridge-webcomponents/dist/icons/icon-arrow-left-google.js';

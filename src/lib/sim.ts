@@ -27,7 +27,24 @@ export function mergeInputs(list: Iterable<Input>): Input {
   return out;
 }
 
-export type Action = 'start' | 'drop' | 'auto' | 'next' | 'restart';
+export type Action = 'start' | 'drop' | 'auto' | 'next' | 'restart' | 'flush';
+
+/** The team, sleigh first: Rudolf in front, then the pairs from the front, port deer before starboard. */
+export const DEER = ['Rudolf', 'Dasher', 'Dancer', 'Prancer', 'Vixen', 'Comet', 'Cupid', 'Donner', 'Blitzen'];
+export const STOMACH_KG = 12;  // lichen a full stomach holds
+export const WASTE_L = 3;      // waste a full bladder holds
+export const FLUSH_V = 20;     // km/s: the team must be this slow to empty their bladders
+/** Share of the team's thrust each deer pulls (Rudolf leads, the front pairs swing the most). */
+const PULL = [1.15, 1.05, 1.05, 1, 1, 0.97, 0.97, 0.92, 0.92];
+/** Each deer burns and fills a little differently. */
+const APPETITE = [1, 1.08, 0.94, 1.03, 0.97, 1.12, 0.9, 1.05, 1.01];
+const KIDNEY = [1, 0.92, 1.1, 1.04, 0.95, 1.07, 1.12, 0.9, 1];
+const BURN_IDLE = 0.004, BURN_FULL = 0.04; // kg/s at rest and at full thrust (a full stomach lasts ~5 min flat out)
+const WASTE_PER_KG = 0.28;                 // litres of waste per kg digested
+const FEED_RATE = 1.5, FLUSH_RATE = 0.6;   // kg/s at the North Pole, l/s when emptying
+/** Lichen deer i digests at a given thrust (kg/s), and the waste that makes (l/s). */
+export const burnRate = (i: number, thrust: number) => (BURN_IDLE + BURN_FULL * (thrust / 100) * PULL[i]) * APPETITE[i];
+export const wasteRate = (i: number, thrust: number) => burnRate(i, thrust) * WASTE_PER_KG * KIDNEY[i];
 
 export type SimEvent =
   | { type: 'toast'; text: string }
@@ -41,6 +58,8 @@ export interface Snapshot {
   auto: boolean; sack: number; delivered: number; missed: number;
   target: number; done: boolean[]; started: boolean; t: number; leg: number;
   time: number; finished: boolean;
+  /** Per deer, in DEER order: lichen in the stomach (kg) and waste in the bladder (l). */
+  food: number[]; waste: number[]; flushing: boolean;
   inp: Input;
 }
 
@@ -65,6 +84,11 @@ export class Sim {
   time = 0;
   /** Every city has its gift; the clock has stopped. */
   finished = false;
+  /** Lichen in each deer's stomach (kg) and waste in its bladder (l), in DEER order. */
+  food = DEER.map((_, i) => STOMACH_KG * (0.93 + 0.07 * Math.cos(i * 1.9)));
+  waste = DEER.map((_, i) => WASTE_L * (0.08 + 0.06 * Math.sin(i * 2.3 + 1)));
+  /** The team is emptying their bladders. */
+  flushing = false;
   inp: Input = noInput();
 
   constructor() {
@@ -123,6 +147,8 @@ export class Sim {
     this.f.applyAxisAngle(axis, ang);
     this.f.addScaledVector(this.p, -this.f.dot(this.p)).normalize();
 
+    ev.push(...this.metabolism(dt, authoritative));
+
     if (authoritative && this.target < 0 && this.sack < SACK && gcDist(this.p, NORTH_V) < 200) {
       this.sack = SACK;
       ev.push({ type: 'toast', text: 'Sekken er fylt opp med 24 nye gaver' });
@@ -140,7 +166,41 @@ export class Sim {
         return this.auto ? [{ type: 'toast', text: 'Rudolf har tatt over styringen' }] : [];
       case 'next': return this.pickTarget(this.target);
       case 'restart': return this.restart();
+      case 'flush': return this.flush();
     }
+  }
+
+  /** Each deer digests lichen in proportion to how hard it pulls, and the waste ends up in its bladder.
+   *  At the North Pole the team eats and empties their bladders. */
+  private metabolism(dt: number, authoritative: boolean): SimEvent[] {
+    const ev: SimEvent[] = [];
+    // fed only when called home (not while waiting for take-off), and only once the sleigh has slowed down
+    const atPole = this.target < 0 && this.v < FLUSH_V * 2 && gcDist(this.p, NORTH_V) < 200;
+    if (this.flushing && this.v > FLUSH_V) {
+      this.flushing = false;
+      if (authoritative) ev.push({ type: 'toast', text: 'For fort – reinsdyra sluttet å tømme waste' });
+    }
+    for (let i = 0; i < DEER.length; i++) {
+      if (this.started) {
+        const burn = Math.min(this.food[i], burnRate(i, this.thrust) * dt);
+        this.food[i] -= burn;
+        this.waste[i] = Math.min(WASTE_L, this.waste[i] + burn * WASTE_PER_KG * KIDNEY[i]);
+      }
+      if (atPole) this.food[i] = Math.min(STOMACH_KG, this.food[i] + FEED_RATE * dt);
+      if (atPole || this.flushing) this.waste[i] = Math.max(0, this.waste[i] - FLUSH_RATE * dt);
+    }
+    if (this.flushing && this.waste.every(w => w <= 0)) {
+      this.flushing = false;
+      if (authoritative) ev.push({ type: 'toast', text: 'Alle reinsdyra har tømt waste' });
+    }
+    return ev;
+  }
+
+  private flush(): SimEvent[] {
+    if (this.flushing) { this.flushing = false; return []; }
+    if (this.v > FLUSH_V) return [{ type: 'toast', text: `Senk farten under ${FLUSH_V} km/s for å tømme waste` }];
+    this.flushing = true;
+    return [{ type: 'toast', text: 'Reinsdyra tømmer waste' }];
   }
 
   /** Back to the North Pole with a full sack, every city waiting and the clock at zero. */
@@ -236,15 +296,18 @@ export class Sim {
       auto: this.auto, sack: this.sack, delivered: this.delivered, missed: this.missed,
       target: this.target, done: [...this.done], started: this.started, t: this.t, leg: this.leg,
       time: this.time, finished: this.finished,
+      food: [...this.food], waste: [...this.waste], flushing: this.flushing,
       inp: { ...this.inp }
     };
   }
 
   load(s: Snapshot) {
-    const { p, f, done, inp, ...rest } = s;
+    const { p, f, done, inp, food, waste, ...rest } = s;
     this.p.fromArray(p);
     this.f.fromArray(f);
     this.done = [...done];
+    if (food) this.food = [...food];
+    if (waste) this.waste = [...waste];
     this.inp = { ...inp };
     Object.assign(this, rest);
   }

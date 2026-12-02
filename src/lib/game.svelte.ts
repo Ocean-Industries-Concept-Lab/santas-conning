@@ -4,7 +4,7 @@ import type { SkyScene } from './scene';
 import { Gamepads, PAD_NAME, padKind, type PadKind } from './gamepad';
 
 /** Which part of the app this window shows. */
-export type View = 'combined' | 'utsikt' | 'conning';
+export type View = 'combined' | 'utsikt' | 'conning' | 'ballast';
 export type Theme = 'bright' | 'day' | 'dusk' | 'night';
 export const THEMES: Theme[] = ['bright', 'day', 'dusk', 'night'];
 
@@ -29,6 +29,8 @@ export interface Ui {
   upcoming: number[];
   /** Seconds on the clock, and whether every city has its gift so the clock has stopped. */
   time: number; finished: boolean;
+  /** Per deer: lichen in the stomach (kg) and waste in the bladder (l). */
+  food: number[]; waste: number[]; flushing: boolean;
 }
 
 const CHANNEL = 'santas-conning';
@@ -37,7 +39,7 @@ const KEYMAP: Record<string, keyof Input> = {
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'thrUp', ArrowDown: 'thrDown',
   w: 'climb', W: 'climb', PageUp: 'climb', s: 'sink', S: 'sink', PageDown: 'sink'
 };
-const ACTIONS: Record<string, Action> = { ' ': 'drop', a: 'auto', A: 'auto', t: 'next', T: 'next' };
+const ACTIONS: Record<string, Action> = { ' ': 'drop', a: 'auto', A: 'auto', t: 'next', T: 'next', p: 'flush', P: 'flush' };
 
 /**
  * Runs the game in this window and keeps it in step with other windows of the same app.
@@ -317,7 +319,8 @@ class Game {
       leg: s.leg, pos: fmtPos(d.lat, d.lon),
       sack: s.sack, delivered: s.delivered, missed: s.missed, done: [...s.done],
       upcoming: s.upcoming(3),
-      time: s.time, finished: s.finished
+      time: s.time, finished: s.finished,
+      food: [...s.food], waste: [...s.waste], flushing: s.flushing
     };
   }
 }

@@ -14,6 +14,7 @@ Fly julenissens slede over jorden. Øverst ser du sleden bakfra i 3D. Nederst er
 | Mellomrom | Slipp gave |
 | A | Rudolf-autopilot av/på |
 | T | Bytt mål |
+| P | Tøm waste (under 20 km/s) |
 
 ### Spillkontroller
 
@@ -46,6 +47,15 @@ Appen kan deles på to vinduer, ett for 3D-utsikten og ett for conningen:
 - Dra hvert vindu til sin skjerm og trykk **Fullskjerm**.
 - Du kan styre fra begge vinduene. Paletten (dag, skumring, natt) følger med i begge.
 
+### Ballast og energi
+
+Trykk **Ballast og energi** i conningen, eller åpn `…/santas-conning/#ballast`, for en egen skjerm over reinsdyrspannet sett ovenfra med baugen mot høyre. For hvert reinsdyr ser du to tanker:
+
+- **Mage**: lav i magen (kg, maks 12). Reinsdyra bruker mat etter hvor hardt de drar, så mer pådrag tømmer magen fortere.
+- **Waste**: waste i blæra (l, maks 3). Fylles opp etter hvert som maten fordøyes.
+
+Til høyre står energi og ballast for hele spannet: forbruk nå, hvem som først går tom for mat eller får full blære, og slagside og trim fra wasten. Reinsdyra fyller magen og tømmer blæra på Nordpolen når de er hjemme for påfyll av gaver. Underveis kan du tømme waste med **Tøm waste** (tast <kbd>P</kbd>) når farten er under 20 km/s. Lite mat eller full blære gir varsel både her og i conningen. Foreløpig påvirker ikke mat og waste hvordan sleden flyr.
+
 Vinduene må være i samme nettleser på samme maskin. De snakker sammen via `BroadcastChannel`. Ett vindu eier simuleringen om gangen (avgjort med en Web Lock) og sender tilstanden ca. 30 ganger i sekundet. De andre regner videre mellom oppdateringene, slik at bevegelsen blir jevn. Lukker du vinduet som eier simuleringen, eller skjuler det, tar det andre over.
 
 ## Utvikling
@@ -69,6 +79,7 @@ Pushes til `main` bygges og publiseres til GitHub Pages av `.github/workflows/de
 | `src/lib/game.svelte.ts` | Spill-løkka, tastatur og synkronisering mellom vinduer |
 | `src/lib/Sky.svelte` | 3D-utsikten med startkort og meldinger |
 | `src/lib/Conning.svelte` | Conningen med OpenBridge-komponentene |
+| `src/lib/Ballast.svelte` | Ballast og energi: mat i magen og waste i blæra for hvert reinsdyr |
 | `src/lib/Finish.svelte` | Sluttkortet med total tid når alle gavene er levert |
 | `src/lib/cities.ts` | Byene du skal levere til |
 

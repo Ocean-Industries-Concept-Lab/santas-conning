@@ -3,7 +3,7 @@
   import { CITIES, NORTH } from './cities';
   import { clamp, fmtTime } from './geo';
   import Finish from './Finish.svelte';
-  import { BANK_WARN, MAXV } from './sim';
+  import { BANK_WARN, MAXV, STOMACH_KG, WASTE_L } from './sim';
 
   let { layout }: { layout: 'half' | 'full' } = $props();
 
@@ -28,6 +28,8 @@
     const a: { t: 'warning' | 'caution' | 'notification'; m: string }[] = [];
     if (ui.alt < 15) a.push({ t: 'warning', m: 'Lav høyde' });
     if (ui.sack === 0) a.push({ t: 'caution', m: 'Gavesekken er tom' });
+    if (ui.food.some(f => f < STOMACH_KG * 0.2)) a.push({ t: 'caution', m: 'Reinsdyra er sultne' });
+    if (ui.waste.some(w => w > WASTE_L * 0.85)) a.push({ t: 'caution', m: 'Full waste' });
     if (ui.inZone && ui.started) a.push({ t: 'notification', m: 'I slippsonen – slipp gave' });
     if (ui.auto) a.push({ t: 'notification', m: 'Rudolf-autopilot' });
     return a;
@@ -54,6 +56,9 @@
 
   function openSky() {
     window.open(location.href.split('#')[0] + '#utsikt', 'santas-conning-utsikt', 'popup=yes,width=1280,height=800');
+  }
+  function openBallast() {
+    window.open(location.href.split('#')[0] + '#ballast', 'santas-conning-ballast', 'popup=yes,width=1280,height=800');
   }
   function fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -148,6 +153,9 @@
         <obc-button class="drop" variant={ui.auto ? 'normal' : 'raised'} onclick={() => game.action('drop')}>Slipp gave</obc-button>
         <obc-button variant={ui.auto ? 'raised' : 'normal'} onclick={() => game.action('auto')}>{ui.auto ? 'Autopilot på' : 'Autopilot'}</obc-button>
         <obc-button variant="normal" onclick={() => game.action('next')}>Neste mål</obc-button>
+        {#if !game.peers.some(p => p.view === 'ballast')}
+          <obc-button variant="normal" onclick={openBallast}>Ballast og energi</obc-button>
+        {/if}
         {#if showConnected}
           {#if !hasSkyPeer}
             <obc-button variant="normal" onclick={openSky}>Åpne 3D-utsikt</obc-button>
