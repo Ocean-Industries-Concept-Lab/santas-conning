@@ -13,6 +13,11 @@ import '@oicl/openbridge-webcomponents/dist/components/brilliance-menu/brillianc
 import '@oicl/openbridge-webcomponents/dist/components/button/button.js';
 import '@oicl/openbridge-webcomponents/dist/components/icon-button/icon-button.js';
 import '@oicl/openbridge-webcomponents/dist/components/alert-icon/alert-icon.js';
+import '@oicl/openbridge-webcomponents/dist/components/alert-button/alert-button.js';
+import '@oicl/openbridge-webcomponents/dist/components/alert-menu/alert-menu.js';
+import '@oicl/openbridge-webcomponents/dist/components/alert-menu-item/alert-menu-item.js';
+import '@oicl/openbridge-webcomponents/dist/components/topbar-message-item/topbar-message-item.js';
+import '@oicl/openbridge-webcomponents/dist/components/scrollbar/scrollbar.js';
 import '@oicl/openbridge-webcomponents/dist/navigation-instruments/compass/compass.js';
 import '@oicl/openbridge-webcomponents/dist/navigation-instruments/speed-gauge/speed-gauge.js';
 import '@oicl/openbridge-webcomponents/dist/navigation-instruments/pitch/pitch.js';

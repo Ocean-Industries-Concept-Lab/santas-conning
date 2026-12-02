@@ -4,7 +4,7 @@ import type { SkyScene } from './scene';
 import { Gamepads, PAD_NAME, padKind, type PadKind } from './gamepad';
 
 /** Which part of the app this window shows. */
-export type View = 'combined' | 'utsikt' | 'conning' | 'ballast';
+export type View = 'combined' | 'view' | 'conning' | 'ballast';
 export type Theme = 'bright' | 'day' | 'dusk' | 'night';
 export const THEMES: Theme[] = ['bright', 'day', 'dusk', 'night'];
 
@@ -105,9 +105,9 @@ class Game {
     addEventListener('keyup', e => this.onKey(e, false));
     addEventListener('blur', () => { this.localKeys = noInput(); this.sendInput(); });
     addEventListener('gamepadconnected', e => {
-      this.handle([{ type: 'toast', text: `${PAD_NAME[padKind(e.gamepad.id)]}-kontroller tilkoblet` }]);
+      this.handle([{ type: 'toast', text: `${PAD_NAME[padKind(e.gamepad.id)]} controller connected` }]);
     });
-    addEventListener('gamepaddisconnected', () => this.handle([{ type: 'toast', text: 'Kontroller koblet fra' }]));
+    addEventListener('gamepaddisconnected', () => this.handle([{ type: 'toast', text: 'Controller disconnected' }]));
     this.contend();
     requestAnimationFrame(t => { this.last = t; this.frame(t); });
   }
@@ -115,10 +115,10 @@ class Game {
   attachScene(s: SkyScene | null) { this.scene = s; }
 
   /** Split this window into two: this one shows the 3D view, a new window shows the conning. */
-  openSplit(other: 'conning' | 'utsikt') {
+  openSplit(other: 'conning' | 'view') {
     const url = location.href.split('#')[0] + '#' + other;
     window.open(url, 'santas-conning-' + other, 'popup=yes,width=1280,height=800');
-    location.hash = other === 'conning' ? 'utsikt' : 'conning';
+    location.hash = other === 'conning' ? 'view' : 'conning';
   }
 
   setTheme(v: Theme, broadcast = true) {
@@ -319,7 +319,7 @@ class Game {
       pitch: s.pitch, roll: s.roll, t: s.t,
       dist: d.dist, eta: s.v >= 1 ? Math.min(9999, d.dist / s.v) : null,
       inZone: !d.home && d.dist <= HIT_KM, home: d.home,
-      target: d.target.n, targetSub: d.home ? d.target.c : `${d.target.c} · slipp innenfor ${HIT_KM} km`,
+      target: d.target.n, targetSub: d.home ? d.target.c : `${d.target.c} · drop within ${HIT_KM} km`,
       leg: s.leg, pos: fmtPos(d.lat, d.lon),
       sack: s.sack, delivered: s.delivered, missed: s.missed, done: [...s.done],
       upcoming: s.upcoming(3),

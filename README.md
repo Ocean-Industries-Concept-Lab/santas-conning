@@ -1,116 +1,121 @@
 # Santa's conning
 
-Fly julenissens slede over jorden. Øverst ser du sleden bakfra i 3D. Nederst er en julenisse-conning bygd med [OpenBridge-komponentene](https://github.com/Ocean-Industries-Concept-Lab/openbridge-webcomponents): kompass, fart, stamp og rull, og reinsdyrspannet vist som azimuth-thrustere.
+Fly Santa's sleigh over the Earth. At the top you see the sleigh from behind in 3D. Below is a Santa conning built with the [OpenBridge components](https://github.com/Ocean-Industries-Concept-Lab/openbridge-webcomponents): compass, speed, pitch and roll, and the reindeer team shown as azimuth thrusters.
 
-**Spill:** https://ocean-industries-concept-lab.github.io/santas-conning/
+**Play:** https://ocean-industries-concept-lab.github.io/santas-conning/
 
-## Styring
+## Controls
 
-| Tast | Funksjon |
+| Key | Function |
 | --- | --- |
-| ← → | Retning på reinsdyra (babord / styrbord) |
-| ↑ ↓ | Pådrag fra reinsdyra |
-| W / S | Stig og senk |
-| Mellomrom | Slipp gave |
-| A | Rudolf-autopilot av/på |
-| T | Bytt mål |
-| P | Tøm waste (under 20 km/s) |
+| ← → | Steer the reindeer (port / starboard) |
+| ↑ ↓ | Thrust from the reindeer |
+| W / S | Climb and descend |
+| Space | Drop gift |
+| A | Rudolf autopilot on/off |
+| T | Change target |
+| P | Flush waste (below 20 km/s) |
 
-### Spillkontroller
+### Game controllers
 
-Xbox- og Nintendo-kontrollere (Switch Pro, Joy-Con-par) virker i nettleseren. Koble til og trykk en knapp. Knappene følger bokstaven som står på dem, så A er A både på Xbox og Nintendo.
+Xbox and Nintendo controllers (Switch Pro, Joy-Con pair) work in the browser. Connect one and press a button. The buttons follow the letter printed on them, so A is A on both Xbox and Nintendo.
 
-| Kontroller | Funksjon |
+| Controller | Function |
 | --- | --- |
-| Venstre stikke / styrekors ← → | Retning på reinsdyra |
-| Venstre stikke / styrekors ↑ ↓ | Pådrag |
-| RB/RT (R/ZR) eller høyre stikke opp | Stig |
-| LB/LT (L/ZL) eller høyre stikke ned | Senk |
-| A | Slipp gave |
-| X | Rudolf-autopilot av/på |
-| Y | Bytt mål |
-| Start (+) | Start ferden |
+| Left stick / D-pad ← → | Steer the reindeer |
+| Left stick / D-pad ↑ ↓ | Thrust |
+| RB/RT (R/ZR) or right stick up | Climb |
+| LB/LT (L/ZL) or right stick down | Descend |
+| A | Drop gift |
+| X | Rudolf autopilot on/off |
+| Y | Change target |
+| Start (+) | Start the trip |
 
-Kontrollere som støtter det, rister litt når en gave slippes.
+Controllers that support it rumble a little when a gift is dropped.
 
-Neste stopp er merket med en stor OpenBridge AR-POI med navn og avstand, og de tre stoppene etter det med mindre, nummererte POI-er (2.–4.). Kom innenfor den gylne ringen rundt byen og slipp en gave. Byer som har fått gave, får en hake. Sekken har 24 gaver. Når den er tom, flyr du hjem til Nordpolen for påfyll.
+The next stop is marked with a large OpenBridge AR POI with its name and distance, and the three stops after it with smaller, numbered POIs (2–4). Get inside the golden ring around the city and drop a gift. Cities that have their gift get a check mark. The sack holds 24 gifts. When it is empty, fly home to the North Pole for more.
 
-Klokka starter når du tar av og stopper når den siste byen har fått gaven sin. Da får du se total tid, hvor mange gaver du leverte og hvor mange som bommet. Klokka teller spilltid, så tid nettleseren henger eller vinduet er skjult, telles ikke.
+The clock starts when you take off and stops when the last city has its gift. Then you see the total time, how many gifts you delivered and how many missed. The clock counts game time, so time while the browser hangs or the window is hidden is not counted.
 
-## To skjermer på én PC
+## Alerts
 
-Appen kan deles på to vinduer, ett for 3D-utsikten og ett for conningen:
+The top bar follows OpenBridge: the alert line shows the most important active alert (an unacknowledged warning first), and the bell opens the OpenBridge alert menu with every active alert. Warnings (such as low altitude) must be acknowledged with **ACK**, in the alert line or in the menu; cautions (empty sack, hungry reindeer, full waste) stay until they clear. When there are no alerts, the line shows notifications such as the drop zone and the autopilot. The palette button opens the OpenBridge brilliance menu.
 
-- Trykk **Del på to vinduer** i 3D-visningen, eller åpn adressene direkte:
-  - `…/santas-conning/#utsikt` – bare 3D-utsikten
-  - `…/santas-conning/#conning` – bare conningen, med større instrumenter og leveringsliste
-- Dra hvert vindu til sin skjerm og trykk **Fullskjerm**.
-- Du kan styre fra begge vinduene. Paletten (dag, skumring, natt) følger med i begge.
+## Two screens on one PC
 
-### Ballast og energi
+The app can be split into two windows, one for the 3D view and one for the conning:
 
-Trykk **Ballast og energi** i conningen, eller åpn `…/santas-conning/#ballast`, for en egen skjerm over reinsdyrspannet sett ovenfra med baugen mot høyre. For hvert reinsdyr ser du to tanker:
+- Press **Split into two windows** in the 3D view, or open the addresses directly:
+  - `…/santas-conning/#view` – the 3D view only
+  - `…/santas-conning/#conning` – the conning only, with larger instruments and the delivery list
+- Drag each window to its own screen and press **Full screen**.
+- You can steer from both windows. The palette (day, dusk, night) follows in both.
 
-- **Mage**: lav i magen (kg, maks 12). Reinsdyra bruker mat etter hvor hardt de drar, så mer pådrag tømmer magen fortere.
-- **Waste**: waste i blæra (l, maks 3). Fylles opp etter hvert som maten fordøyes.
+### Ballast and energy
 
-Til høyre står energi og ballast for hele spannet: forbruk nå, hvem som først går tom for mat eller får full blære, og slagside og trim fra wasten. Reinsdyra fyller magen og tømmer blæra på Nordpolen når de er hjemme for påfyll av gaver. Underveis kan du tømme waste med **Tøm waste** (tast <kbd>P</kbd>) når farten er under 20 km/s. Lite mat eller full blære gir varsel både her og i conningen.
+Press **Ballast and energy** in the conning, or open `…/santas-conning/#ballast`, for a screen of its own showing the reindeer team from above with the bow to the right. For each reindeer you see two tanks:
 
-Mat og waste påvirker hvordan sleden flyr:
+- **Stomach**: lichen in the stomach (kg, max 12). The reindeer burn food by how hard they pull, so more thrust empties the stomach faster.
+- **Waste**: waste in the bladder (l, max 3). Fills up as the food is digested.
 
-- Et reinsdyr med under 15 % mat i magen trekker svakere, og med tom mage bare en femtedel. Det gir lavere fart, og thrusterne i conningen viser det reduserte pådraget.
-- Waste gjør sleden tyngre. Er alle blærene fulle, mister sleden en femtedel av toppfarten og stiger saktere.
-- Mer waste på den ene siden gir slagside (0,8° per liter), og mer waste foran eller bak gir trim (0,6° per liter). Det synes i rull- og stampmåleren.
+On the right are energy and ballast for the whole team: consumption now, who first runs out of food or gets a full bladder, and the list and trim from the waste. The reindeer fill their stomachs and empty their bladders at the North Pole when they are home for more gifts. On the way you can flush waste with **Flush waste** (key <kbd>P</kbd>) when the speed is below 20 km/s. Low food or a full bladder raises an alert both here and in the conning.
 
-Vinduene må være i samme nettleser på samme maskin. De snakker sammen via `BroadcastChannel`. Ett vindu eier simuleringen om gangen (avgjort med en Web Lock) og sender tilstanden ca. 30 ganger i sekundet. De andre regner videre mellom oppdateringene, slik at bevegelsen blir jevn. Lukker du vinduet som eier simuleringen, eller skjuler det, tar det andre over.
+Food and waste affect how the sleigh flies:
 
-## Utvikling
+- A reindeer with less than 15 % food in its stomach pulls less, and with an empty stomach only a fifth. That means lower speed, and the thrusters in the conning show the reduced thrust.
+- Waste makes the sleigh heavier. With every bladder full, the sleigh loses a fifth of its top speed and climbs more slowly.
+- More waste on one side gives a list (0.8° per litre), and more waste forward or aft gives trim (0.6° per litre). It shows in the roll and pitch indicators.
+
+The windows must be in the same browser on the same machine. They talk through `BroadcastChannel`. One window owns the simulation at a time (decided with a Web Lock) and sends the state about 30 times a second. The others compute on between updates, so the motion stays smooth. If you close or hide the window that owns the simulation, another one takes over.
+
+## Development
 
 ```sh
 npm install
 npm run dev      # http://localhost:5173
 npm run check    # svelte-check
-npm run build    # bygger til dist/
+npm run build    # builds to dist/
 ```
 
-Pushes til `main` bygges og publiseres til GitHub Pages av `.github/workflows/deploy.yml`. Under **Settings → Pages** må kilden være satt til **GitHub Actions**.
+Pushes to `main` are built and published to GitHub Pages by `.github/workflows/deploy.yml`. Under **Settings → Pages** the source must be set to **GitHub Actions**.
 
-## Oppbygging
+## Structure
 
-| Fil | Innhold |
+| File | Contents |
 | --- | --- |
-| `src/lib/sim.ts` | Simuleringen: posisjon på kula, kurs, fart, stamp, rull, gaver og mål |
-| `src/lib/scene.ts` | three.js-scenen i to lag: globen (jorda, mål-ringen, fallende gaver) nederst og sleden med reinsdyra øverst |
-| `src/lib/poi.ts` | OpenBridge AR-POI-er som et HTML-lag mellom globen og sleden: neste stopp med navn og avstand, de tre neste stoppene etter det, og hake på byer som har fått gave |
-| `src/lib/game.svelte.ts` | Spill-løkka, tastatur og synkronisering mellom vinduer |
-| `src/lib/Sky.svelte` | 3D-utsikten med startkort og meldinger |
-| `src/lib/Conning.svelte` | Conningen med OpenBridge-komponentene |
-| `src/lib/Ballast.svelte` | Ballast og energi: mat i magen og waste i blæra for hvert reinsdyr |
-| `src/lib/Finish.svelte` | Sluttkortet med total tid når alle gavene er levert |
-| `src/lib/cities.ts` | Byene du skal levere til |
+| `src/lib/sim.ts` | The simulation: position on the globe, heading, speed, pitch, roll, gifts and targets |
+| `src/lib/scene.ts` | The three.js scene in two layers: the globe (the Earth, the target ring, falling gifts) below and the sleigh with the reindeer on top |
+| `src/lib/poi.ts` | OpenBridge AR POIs as an HTML layer between the globe and the sleigh: the next stop with name and distance, the three stops after it, and a check mark on cities that have their gift |
+| `src/lib/game.svelte.ts` | The game loop, keyboard and sync between windows |
+| `src/lib/Sky.svelte` | The 3D view with the start card and messages |
+| `src/lib/Conning.svelte` | The conning with the OpenBridge components |
+| `src/lib/Ballast.svelte` | Ballast and energy: food in the stomach and waste in the bladder for each reindeer |
+| `src/lib/TopBar.svelte` | The OpenBridge top bar with the alert line, alert menu and brilliance menu |
+| `src/lib/Finish.svelte` | The finish card with the total time when every gift is delivered |
+| `src/lib/cities.ts` | The cities to deliver to |
 
-### Sledeikonene
+### The sleigh icons
 
-Tegningene i `art/santa-sleigh/` (topp, side, front og akter) blir til OpenBridge-fartøysbilder med `npm run vessels`, som kjøres automatisk før bygg. Skriptet lager én SVG per visning og palett i `public/vessels/`. Kompasset bruker toppvisningen (`vesselImageSrc`), stamp bruker sidevisningen (`vesselImageSideSrc`), og rull bruker aktervisningen (`vesselImageForeSrc`).
+The drawings in `art/santa-sleigh/` (top, side, front and aft) become OpenBridge vessel images with `npm run vessels`, which runs automatically before a build. The script makes one SVG per view and palette in `public/vessels/`. The compass uses the top view (`vesselImageSrc`), pitch uses the side view (`vesselImageSideSrc`), and roll uses the aft view (`vesselImageForeSrc`).
 
-### Jordkartet
+### The Earth map
 
-Jorda bruker bilder fra NASA (fritt til bruk):
+The Earth uses images from NASA (free to use):
 
-- **Blue Marble Next Generation, desember 2004**, med topografi og havbunn. Ekte satellittbilder med snødekket slik det var i desember. Polhavet vises som åpent vann i originalen, så skriptet legger på havis i Arktis og Hudsonbukta.
-- **GEBCO-høydedata** blir til et normalkart, slik at fjell og daler fanger månelyset (høydene er overdrevet for at relieffet skal synes fra lufta).
-- **Black Marble 2016** gir bylysene.
+- **Blue Marble Next Generation, December 2004**, with topography and bathymetry. Real satellite images with the snow cover as it was in December. The Arctic Ocean shows as open water in the original, so the script adds sea ice in the Arctic and Hudson Bay.
+- **GEBCO elevation data** becomes a normal map, so mountains and valleys catch the moonlight (the heights are exaggerated so the relief shows from the air).
+- **Black Marble 2016** gives the city lights.
 
-| Fil | Innhold |
+| File | Contents |
 | --- | --- |
-| `public/tex/earth-8k.jpg`, `earth.jpg` | Farger, 8192 og 4096 piksler bred |
-| `public/tex/normal.jpg` | Relieff (normalkart) |
-| `public/tex/rough.jpg` | Glatt vann, så månen speiler seg i havet |
-| `public/tex/lights-8k.jpg`, `lights.jpg` | Bylys |
+| `public/tex/earth-8k.jpg`, `earth.jpg` | Colour, 8192 and 4096 pixels wide |
+| `public/tex/normal.jpg` | Relief (normal map) |
+| `public/tex/rough.jpg` | Smooth water, so the moon reflects in the sea |
+| `public/tex/lights-8k.jpg`, `lights.jpg` | City lights |
 
-8k-versjonene lastes bare på maskiner med stort grafikkort (`maxTextureSize` ≥ 16384) og ikke på berøringsskjermer.
+The 8k versions only load on machines with a large graphics card (`maxTextureSize` ≥ 16384) and not on touch screens.
 
-Last ned kildefilene fra `assets.science.nasa.gov` og kjør skriptet:
+Download the source files from `assets.science.nasa.gov` and run the script:
 
 ```sh
 A=https://assets.science.nasa.gov/content/dam/science/esd/eo/images
@@ -119,20 +124,20 @@ curl -LO $A/bmng/bmng-topography-bathymetry/december/world.topo.bathy.200412.3x2
 curl -LO $A/bmng/topography/gebco_08_rev_elev_21600x10800.jpg
 curl -LO $A/imagerecords/144000/144898/BlackMarble_2016_3km.jpg
 cd -
-python3 scripts/earth-texture/nasa.py /tmp/nasa   # krever numpy og Pillow
+python3 scripts/earth-texture/nasa.py /tmp/nasa   # needs numpy and Pillow
 ```
 
-#### Detaljfliser
+#### Detail tiles
 
-Nær bakken blir selv 8k uskarpt (5 km per piksel). Derfor legges det skarpere fliser over jorda rundt sleden, laget fra NASAs fulle Blue Marble og Black Marble på 500 m per piksel. Flisene er 512×512 piksler i tre nivåer (ca. 2,4 km, 1,2 km og 610 m per piksel), og bare flisene nær kameraet lastes. Hav og områder nærmere polene enn 80° har ikke fliser; der vises jordteksturen. Hver flis har også egne bylys (der det er lys), så byer blir lysende flekker i riktig form i stedet for firkantede klatter. Relieff og ruhet kommer fra jordteksturene, så flisene blir lyssatt likt med resten av jorda.
+Close to the ground even 8k is blurry (5 km per pixel). So sharper tiles are laid over the Earth around the sleigh, made from NASA's full Blue Marble and Black Marble at 500 m per pixel. The tiles are 512×512 pixels in three levels (about 2.4 km, 1.2 km and 610 m per pixel), and only the tiles near the camera are loaded. The sea and areas closer to the poles than 80° have no tiles; there the Earth texture shows. Each tile also has its own city lights (where there are lights), so cities become glowing patches of the right shape instead of square blobs. Relief and roughness come from the Earth textures, so the tiles are lit the same as the rest of the Earth.
 
-| Fil | Innhold |
+| File | Contents |
 | --- | --- |
-| `scripts/earth-texture/tiles.py` | Kutter NASA-bildene til fliser i `<z>/<x>_<y>.jpg` (bylys i `l/<z>/<x>_<y>.jpg`) og lager `index.json` |
-| `scripts/earth-texture/seaice.py` | Havisen og bylysfilteret, felles for jordteksturen og flisene så de møtes uten skjøt |
-| `src/lib/tiles.ts` | Velger, laster og tegner flisene rundt kameraet |
+| `scripts/earth-texture/tiles.py` | Cuts the NASA images into tiles in `<z>/<x>_<y>.jpg` (city lights in `l/<z>/<x>_<y>.jpg`) and writes `index.json` |
+| `scripts/earth-texture/seaice.py` | The sea ice and the city light filter, shared by the Earth texture and the tiles so they meet without a seam |
+| `src/lib/tiles.ts` | Picks, loads and draws the tiles around the camera |
 
-Flisene er rundt 210 MB og ligger ikke i repoet. Deploy-workflowen laster ned de 16 NASA-delene (ca. 700 MB), lager flisene og cacher dem til `tiles.py` eller `seaice.py` endres. Uten fliser (for eksempel med `npm run dev`) vises bare jordteksturen. Vil du teste flisene lokalt:
+The tiles are about 210 MB and are not in the repository. The deploy workflow downloads the 16 NASA parts (about 700 MB), makes the tiles and caches them until `tiles.py` or `seaice.py` changes. Without tiles (for example with `npm run dev`) only the Earth texture shows. To test the tiles locally:
 
 ```sh
 A=https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/december
@@ -141,7 +146,7 @@ for t in A1 A2 B1 B2 C1 C2 D1 D2; do
   curl -Lo /tmp/nasa/world.topo.bathy.200412.3x21600x21600.$t.jpg $A/world.topo.bathy.200412.3x21600x21600.$t.jpg
   curl -Lo /tmp/nasa/BlackMarble_2016_$t.jpg https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144898/BlackMarble_2016_$t.jpg
 done
-python3 scripts/earth-texture/tiles.py /tmp/nasa public/tiles 2   # ca. 3 GB minne per prosess
+python3 scripts/earth-texture/tiles.py /tmp/nasa public/tiles 2   # about 3 GB memory per process
 ```
 
-Det gamle, tegnede jordkartet laget fra Natural Earth (`tex.py`) ligger fortsatt i `scripts/earth-texture/`.
+The old, drawn Earth map made from Natural Earth (`tex.py`) is still in `scripts/earth-texture/`.

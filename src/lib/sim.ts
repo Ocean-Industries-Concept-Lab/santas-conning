@@ -180,7 +180,7 @@ export class Sim {
 
     if (authoritative && this.target < 0 && this.sack < SACK && gcDist(this.p, NORTH_V) < 200) {
       this.sack = SACK;
-      ev.push({ type: 'toast', text: 'Sekken er fylt opp med 24 nye gaver' });
+      ev.push({ type: 'toast', text: 'The sack is filled with 24 new gifts' });
       ev.push(...this.pickTarget());
     }
     return ev;
@@ -192,7 +192,7 @@ export class Sim {
       case 'drop': return this.drop();
       case 'auto':
         this.auto = !this.auto;
-        return this.auto ? [{ type: 'toast', text: 'Rudolf har tatt over styringen' }] : [];
+        return this.auto ? [{ type: 'toast', text: 'Rudolf has taken the helm' }] : [];
       case 'next': return this.pickTarget(this.target);
       case 'restart': return this.restart();
       case 'flush': return this.flush();
@@ -207,7 +207,7 @@ export class Sim {
     const atPole = this.target < 0 && this.v < FLUSH_V * 2 && gcDist(this.p, NORTH_V) < 200;
     if (this.flushing && this.v > FLUSH_V) {
       this.flushing = false;
-      if (authoritative) ev.push({ type: 'toast', text: 'For fort – reinsdyra sluttet å tømme waste' });
+      if (authoritative) ev.push({ type: 'toast', text: 'Too fast – the reindeer stopped flushing waste' });
     }
     for (let i = 0; i < DEER.length; i++) {
       if (this.started) {
@@ -220,16 +220,16 @@ export class Sim {
     }
     if (this.flushing && this.waste.every(w => w <= 0)) {
       this.flushing = false;
-      if (authoritative) ev.push({ type: 'toast', text: 'Alle reinsdyra har tømt waste' });
+      if (authoritative) ev.push({ type: 'toast', text: 'All the reindeer have flushed their waste' });
     }
     return ev;
   }
 
   private flush(): SimEvent[] {
     if (this.flushing) { this.flushing = false; return []; }
-    if (this.v > FLUSH_V) return [{ type: 'toast', text: `Senk farten under ${FLUSH_V} km/s for å tømme waste` }];
+    if (this.v > FLUSH_V) return [{ type: 'toast', text: `Slow below ${FLUSH_V} km/s to flush waste` }];
     this.flushing = true;
-    return [{ type: 'toast', text: 'Reinsdyra tømmer waste' }];
+    return [{ type: 'toast', text: 'The reindeer are flushing waste' }];
   }
 
   /** Back to the North Pole with a full sack, every city waiting and the clock at zero. */
@@ -244,7 +244,7 @@ export class Sim {
     if (this.started) return [];
     this.started = true;
     this.pickTarget();
-    return [{ type: 'toast', text: `Første stopp: ${placeOf(this.target).n}` }];
+    return [{ type: 'toast', text: `First stop: ${placeOf(this.target).n}` }];
   }
 
   /**
@@ -281,7 +281,7 @@ export class Sim {
     const open = CITIES.map((_, i) => i).filter(i => !this.done[i] && i !== skip);
     if (!open.length) {
       this.target = -1;
-      return [{ type: 'toast', text: 'Alle byer har fått gaver – god jul!' }];
+      return [{ type: 'toast', text: 'Every city has its gifts – merry Christmas!' }];
     }
     open.sort((a, b) => gcDist(this.p, CITY_V[a]) - gcDist(this.p, CITY_V[b]));
     this.target = open[0];
@@ -290,7 +290,7 @@ export class Sim {
 
   private drop(): SimEvent[] {
     if (!this.started) return [];
-    if (this.sack <= 0) return [{ type: 'toast', text: 'Sekken er tom – fly til Nordpolen for påfyll' }];
+    if (this.sack <= 0) return [{ type: 'toast', text: 'The sack is empty – fly to the North Pole for more' }];
     this.sack--;
     const ev: SimEvent[] = [{
       type: 'gift', p: this.p.toArray(), f: this.f.toArray(), alt: this.alt, v: this.v,
@@ -298,21 +298,21 @@ export class Sim {
     }];
     const place = placeOf(this.target), d = gcDist(this.p, vOf(this.target));
     if (this.target < 0) {
-      ev.push({ type: 'toast', text: 'Gaven havnet på verkstedet – den teller ikke' });
+      ev.push({ type: 'toast', text: 'The gift landed at the workshop – it does not count' });
     } else if (d <= HIT_KM) {
       this.done[this.target] = true;
       this.delivered++;
       this.leg++;
-      ev.push({ type: 'toast', text: `Gave levert i ${place.n}!` });
+      ev.push({ type: 'toast', text: `Gift delivered in ${place.n}!` });
       ev.push(...this.pickTarget());
       if (this.done.every(Boolean)) this.finished = true;
     } else {
       this.missed++;
-      ev.push({ type: 'toast', text: `Bom – ${Math.round(d)} km fra ${place.n}. Kom innenfor ringen.` });
+      ev.push({ type: 'toast', text: `Missed – ${Math.round(d)} km from ${place.n}. Get inside the ring.` });
     }
     if (this.sack === 0 && this.target >= 0) {
       this.target = -1;
-      ev.push({ type: 'toast', text: 'Sekken er tom – kurs mot Nordpolen' });
+      ev.push({ type: 'toast', text: 'The sack is empty – heading for the North Pole' });
     }
     return ev;
   }

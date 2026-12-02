@@ -11,23 +11,25 @@
 
 {#if ui.finished && !closed}
   <div class="finish" role="dialog" aria-modal="true" aria-labelledby="finish-title">
-    <div class="box">
-      <h1 id="finish-title">Alle gavene er levert!</h1>
-      <div class="time">
-        <span>Total tid</span>
-        <b>{fmtTime(ui.time, true)}</b>
+    <obc-scrollbar class="box obc-thin-scrollbar">
+      <div class="inner">
+        <h1 id="finish-title">All the gifts are delivered!</h1>
+        <div class="time">
+          <span>Total time</span>
+          <b>{fmtTime(ui.time, true)}</b>
+        </div>
+        <div class="stats">
+          <div><b>{ui.delivered}</b><span>Delivered</span></div>
+          <div><b>{ui.missed}</b><span>Missed</span></div>
+          <div><b>{shots ? Math.round((ui.delivered / shots) * 100) : 100} %</b><span>Hit rate</span></div>
+        </div>
+        <p>Merry Christmas! You can keep flying, or start a new trip from the North Pole with the clock at zero.</p>
+        <div class="btns">
+          <obc-button variant="raised" onclick={() => game.action('restart')}>Fly again</obc-button>
+          <obc-button variant="normal" onclick={() => (closed = true)}>Close</obc-button>
+        </div>
       </div>
-      <div class="stats">
-        <div><b>{ui.delivered}</b><span>Levert</span></div>
-        <div><b>{ui.missed}</b><span>Bom</span></div>
-        <div><b>{shots ? Math.round((ui.delivered / shots) * 100) : 100} %</b><span>Treff</span></div>
-      </div>
-      <p>God jul! Du kan fly videre, eller starte en ny ferd fra Nordpolen med klokka på null.</p>
-      <div class="btns">
-        <obc-button variant="raised" onclick={() => game.action('restart')}>Fly igjen</obc-button>
-        <obc-button variant="normal" onclick={() => (closed = true)}>Lukk</obc-button>
-      </div>
-    </div>
+    </obc-scrollbar>
   </div>
 {/if}
 
@@ -38,8 +40,11 @@
   }
   .box {
     background: var(--container-global-color); border: 1px solid var(--border-outline-color); border-radius: 12px;
-    padding: 20px 24px; width: min(420px, 92%); display: grid; gap: 14px; max-height: 96%; overflow: auto;
+    width: min(420px, 92%); max-height: 96%;
+    /* a grid gives the scrollbar's inner wrapper a definite height, so it scrolls instead of growing */
+    display: grid; grid-template-rows: minmax(0, 1fr); overflow: hidden;
   }
+  .inner { padding: 20px 24px; display: grid; gap: 14px; }
   h1 { margin: 0; font-size: 24px; font-weight: 570; line-height: 1.2; }
   .time { display: grid; gap: 2px; }
   .time span, .stats span { font-size: 12px; color: var(--element-neutral-color); }

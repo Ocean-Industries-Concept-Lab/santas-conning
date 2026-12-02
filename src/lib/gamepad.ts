@@ -1,6 +1,6 @@
 import { noInput, type Action, type Input } from './sim';
 
-export type PadKind = 'xbox' | 'nintendo' | 'annen';
+export type PadKind = 'xbox' | 'nintendo' | 'other';
 
 /**
  * Buttons by the letter printed on them. With the browser's "standard" mapping the index
@@ -10,7 +10,7 @@ export type PadKind = 'xbox' | 'nintendo' | 'annen';
 const FACE: Record<PadKind, { a: number; x: number; y: number }> = {
   xbox: { a: 0, x: 2, y: 3 },
   nintendo: { a: 1, x: 3, y: 2 },
-  annen: { a: 0, x: 2, y: 3 }
+  other: { a: 0, x: 2, y: 3 }
 };
 const LB = 4, RB = 5, LT = 6, RT = 7, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
 const DEAD = 0.5;
@@ -18,10 +18,10 @@ const DEAD = 0.5;
 export function padKind(id: string): PadKind {
   if (/nintendo|057e|pro controller|joy-?con|switch/i.test(id)) return 'nintendo';
   if (/xbox|xinput|045e|microsoft/i.test(id)) return 'xbox';
-  return 'annen';
+  return 'other';
 }
 
-export const PAD_NAME: Record<PadKind, string> = { xbox: 'Xbox', nintendo: 'Nintendo', annen: 'Spill' };
+export const PAD_NAME: Record<PadKind, string> = { xbox: 'Xbox', nintendo: 'Nintendo', other: 'Game' };
 
 /**
  * Reads every connected gamepad each frame and turns it into the same held controls and
