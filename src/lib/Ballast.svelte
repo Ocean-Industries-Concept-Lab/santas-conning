@@ -130,7 +130,7 @@
       <div class="card waste">
         <h2>Ballast <span>{Math.round((wasteTotal / wasteMax) * 100)} %</span></h2>
         <div class="big"><b>{fmt1(wasteTotal)}</b> <span>of {wasteMax} l waste</span></div>
-        <div class="meter water"><i style="width: {(wasteTotal / wasteMax) * 100}%"></i></div>
+        <div class="meter waste"><i style="width: {(wasteTotal / wasteMax) * 100}%"></i></div>
         <dl>
           <dt>First full bladder</dt><dd>{firstFull ? `${firstFull.d.n} in ${fmtMin(firstFull.s)}` : '–'}</dd>
           <dt>Speed loss</dt><dd class:weak={ui.speedLoss >= 0.005}>{Math.round(ui.speedLoss * 100)} %</dd>
@@ -214,7 +214,7 @@
   .big span { font-size: 13px; color: var(--element-neutral-color); }
   .meter { height: 8px; border-radius: 4px; background: var(--container-section-color); border: 1px solid var(--border-divider-color); overflow: hidden; }
   .meter i { display: block; height: 100%; background: var(--element-active-color); }
-  .meter.water i { background: var(--automation-water-primary-color, #2f8fd8); }
+  .meter.waste i { background: var(--automation-medium-waste); }
   dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 4px 0 0; font-size: 13px; }
   dt { color: var(--element-neutral-color); }
   dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
