@@ -4,7 +4,7 @@ import type { SkyScene } from './scene';
 import { Gamepads, PAD_NAME, padKind, type PadKind } from './gamepad';
 
 /** Which part of the app this window shows. */
-export type View = 'combined' | 'view' | 'conning' | 'ballast';
+export type View = 'combined' | 'view' | 'conning' | 'ballast' | 'ecdis';
 export type Theme = 'bright' | 'day' | 'dusk' | 'night';
 export const THEMES: Theme[] = ['bright', 'day', 'dusk', 'night'];
 

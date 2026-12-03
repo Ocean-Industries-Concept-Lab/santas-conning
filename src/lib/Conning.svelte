@@ -3,8 +3,9 @@
   import { CITIES, NORTH } from './cities';
   import { clamp, fmtTime } from './geo';
   import Finish from './Finish.svelte';
-  import TopBar, { type BarAlert } from './TopBar.svelte';
-  import { MAXV, STOMACH_KG, WASTE_L } from './sim';
+  import TopBar from './TopBar.svelte';
+  import { navAlerts } from './alerts';
+  import { MAXV } from './sim';
 
   let { layout }: { layout: 'half' | 'full' } = $props();
 
@@ -27,16 +28,7 @@
     const power = ((ui.power[2 * i + 1] ?? 1) + (ui.power[2 * i + 2] ?? 1)) / 2;
     return { n, angle, angleSetpoint: ui.rudCmd * k, thrust: clamp(ui.thrust * power * (0.97 + 0.03 * Math.sin(ui.t * 0.7 + i + 1)), 0, 100) };
   }));
-  const alerts = $derived.by(() => {
-    const a: BarAlert[] = [];
-    if (ui.alt < 15) a.push({ t: 'warning', m: 'Low altitude', d: `${Math.round(ui.alt)} km above the ground – climb with W` });
-    if (ui.sack === 0) a.push({ t: 'caution', m: 'Gift sack is empty', d: 'Fly home to the North Pole for more gifts' });
-    if (ui.food.some(f => f < STOMACH_KG * 0.2)) a.push({ t: 'caution', m: 'Reindeer are hungry', d: 'Hungry reindeer pull less – they eat at the North Pole' });
-    if (ui.waste.some(w => w > WASTE_L * 0.85)) a.push({ t: 'caution', m: 'Waste full', d: `Slow below the flush speed and press P to empty it` });
-    if (ui.inZone && ui.started) a.push({ t: 'notification', m: 'In the drop zone – drop a gift' });
-    if (ui.auto) a.push({ t: 'notification', m: 'Rudolf autopilot' });
-    return a;
-  });
+  const alerts = $derived(navAlerts(ui));
   const hasSkyPeer = $derived(game.peers.some(p => p.view === 'view' || p.view === 'combined'));
   const sign = (x: number) => (x < -0.5 ? '−' : '');
   const pad3 = (x: number) => String(Math.round(x) % 360).padStart(3, '0');
@@ -59,6 +51,9 @@
 
   function openSky() {
     window.open(location.href.split('#')[0] + '#view', 'santas-conning-view', 'popup=yes,width=1280,height=800');
+  }
+  function openEcdis() {
+    window.open(location.href.split('#')[0] + '#ecdis', 'santas-conning-ecdis', 'popup=yes,width=1440,height=900');
   }
   function openBallast() {
     window.open(location.href.split('#')[0] + '#ballast', 'santas-conning-ballast', 'popup=yes,width=1280,height=800');
@@ -134,6 +129,9 @@
               <obc-button variant="normal" onclick={() => game.action('next')}>Next target</obc-button>
               {#if !game.peers.some(p => p.view === 'ballast')}
                 <obc-button class="wide" variant="normal" onclick={openBallast}>Ballast and energy</obc-button>
+              {/if}
+              {#if !game.peers.some(p => p.view === 'ecdis')}
+                <obc-button variant="normal" onclick={openEcdis}>ECDIS</obc-button>
               {/if}
               {#if showConnected}
                 {#if !hasSkyPeer}

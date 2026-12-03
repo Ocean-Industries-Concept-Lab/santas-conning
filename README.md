@@ -66,6 +66,16 @@ Food and waste affect how the sleigh flies:
 - Waste makes the sleigh heavier. With every bladder full, the sleigh loses a fifth of its top speed and climbs more slowly.
 - More waste on one side gives a list (0.8° per litre), and more waste forward or aft gives trim (0.6° per litre). It shows on the attitude indicator.
 
+### ECDIS
+
+Press **ECDIS** in the conning, or open `…/santas-conning/#ecdis`, for a chart of its own, laid out like the ECDIS in the OpenBridge vue demo (without targets):
+
+- **The chart** is the whole Earth as a globe, in greys on a dark background, from [Natural Earth](https://www.naturalearthdata.com/) (public domain): land, coastlines, country borders and country names, with a 10° grid. It works all the way to the North Pole, where web map tiles stop at 85°. The detail follows the range: 1:110M for the whole globe, 1:50M and 1:10M closer in.
+- **The sleigh** is drawn with Santa's sleigh and the reindeer team seen from above (the same drawing as in the compass), turned to the heading. From it run the heading line and a dashed course vector for the next 30 seconds, curved by the rate of turn, with a tick every 10 seconds. The dotted line behind it is the track of the last few minutes.
+- **The route** runs from the sleigh to the next stop (full line, with the drop zone as a dashed ring) and on to the three stops after it (dashed, numbered 2–4). Cities that have their gift get a check mark.
+- **The side panel** shows own sleigh data (heading, course to steer, rate of turn, speed, altitude with its last 30 seconds, position) and the route with distance, bearing and ETA.
+- **The toolbar** has the range (half the chart's height, in km), heading up / north up / course up (course up turns the chart to the course to the next stop), and follow the sleigh or move the chart freely. Scroll to zoom; drag the chart to look elsewhere.
+
 The windows must be in the same browser on the same machine. They talk through `BroadcastChannel`. One window owns the simulation at a time (decided with a Web Lock) and sends the state about 30 times a second. The others compute on between updates, so the motion stays smooth. If you close or hide the window that owns the simulation, another one takes over.
 
 ## Development
@@ -90,13 +100,16 @@ Pushes to `main` are built and published to GitHub Pages by `.github/workflows/d
 | `src/lib/Sky.svelte` | The 3D view with the start card and messages |
 | `src/lib/Conning.svelte` | The conning with the OpenBridge components |
 | `src/lib/Ballast.svelte` | Ballast and energy: food in the stomach and waste in the bladder for each reindeer |
+| `src/lib/Ecdis.svelte` | The ECDIS: own sleigh data, route, chart and toolbar |
+| `src/lib/chart.ts` | Draws the ECDIS chart: the globe from Natural Earth (`world-atlas`, drawn with `d3-geo`), the route, the stops and the sleigh |
+| `src/lib/alerts.ts` | The navigation alerts shared by the conning and the ECDIS |
 | `src/lib/TopBar.svelte` | The OpenBridge top bar with the alert line, alert menu and brilliance menu |
 | `src/lib/Finish.svelte` | The finish card with the total time when every gift is delivered |
 | `src/lib/cities.ts` | The cities to deliver to |
 
 ### The sleigh icons
 
-The drawings in `art/santa-sleigh/` (top, side, front and aft) become OpenBridge vessel images with `npm run vessels`, which runs automatically before a build. The script makes one SVG per view and palette in `public/vessels/`. The compass uses the top view (`vesselImageSrc`). The pitch and roll now share one OpenBridge attitude indicator (`obc-attitude`, from the `next` release of the components), which draws its own symbol, so the side and aft views are not used at the moment.
+The drawings in `art/santa-sleigh/` (top, side, front and aft) become OpenBridge vessel images with `npm run vessels`, which runs automatically before a build. The script makes one SVG per view and palette in `public/vessels/`. The compass and the ECDIS use the top view (`vesselImageSrc`). The pitch and roll now share one OpenBridge attitude indicator (`obc-attitude`, from the `next` release of the components), which draws its own symbol, so the side and aft views are not used at the moment.
 
 ### The Earth map
 

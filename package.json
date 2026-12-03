@@ -14,7 +14,10 @@
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^5.1.1",
     "@tsconfig/svelte": "^5.0.9",
+    "@types/d3-geo": "^3.1.1",
+    "@types/geojson": "^7946.0.16",
     "@types/three": "^0.160.0",
+    "@types/topojson-client": "^3.1.5",
     "svelte": "^5.59.2",
     "svelte-check": "^4.7.8",
     "typescript": "^5.9.3",
@@ -22,6 +25,9 @@
   },
   "dependencies": {
     "@oicl/openbridge-webcomponents": "2.2.0-next.25",
-    "three": "^0.160.0"
+    "d3-geo": "^3.1.2",
+    "three": "^0.160.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   }
 }
